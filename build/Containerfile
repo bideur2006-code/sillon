@@ -1,0 +1,7 @@
+# Environnement de compilation : Debian 12 (glibc 2.36), pour que les binaires Linux tournent
+# sur Debian 12+, Ubuntu 24.04+ et les Fedora récentes. Compile aussi la version Windows.
+FROM docker.io/library/rust:bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      pkg-config libasound2-dev gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 rpm xz-utils \
+ && rm -rf /var/lib/apt/lists/*
+RUN rustup target add x86_64-pc-windows-gnu && rustup component add clippy rustfmt
