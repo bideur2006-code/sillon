@@ -1,4 +1,8 @@
-# Sillon
+<p align="center">
+  <img src="assets/logo.png" alt="Logo de Sillon" width="160">
+</p>
+
+<h1 align="center">Sillon</h1>
 
 Découpe l'enregistrement d'un vinyle en pistes nommées, et remet les bonnes métadonnées dans
 tes fichiers audio. Application de bureau pour Linux et Windows, ou page web locale.
