@@ -10,6 +10,8 @@
   Application native écrite en <b>Rust</b>, pour Linux et Windows.
 </p>
 
+<p align="center"><a href="https://sillon.bideur.fr"><b>sillon.bideur.fr</b></a></p>
+
 > ## ⚠️ Projet « vibe codé »
 >
 > **Je ne suis pas développeur.** Ce projet a été entièrement réalisé en *vibe coding* avec
@@ -138,6 +140,7 @@ cargo run --release
 | `src/discogs.rs`, `musicbrainz.rs`, `cover.rs` | albums et pochettes |
 | `src/tracklist.rs`, `export.rs` | faces, disques, export |
 | `tests/` | tests |
+| `site/` | page web du projet ([sillon.bideur.fr](https://sillon.bideur.fr)) : fichiers statiques, à copier tels quels sur un serveur web |
 
 La version 1.x (Electron) reste consultable dans l'historique Git.
 

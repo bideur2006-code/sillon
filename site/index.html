@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sillon — découpe tes vinyles et range les tags de ta musique</title>
+<meta name="description" content="Application libre pour Linux et Windows : découpe l'enregistrement d'un vinyle en pistes nommées et remet les bonnes métadonnées dans tes fichiers audio.">
+<meta name="theme-color" content="#ff7a2e">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- Aperçu du lien sur Discord et les réseaux -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sillon">
+<meta property="og:url" content="https://sillon.bideur.fr/">
+<meta property="og:title" content="Sillon — du vinyle aux pistes bien rangées">
+<meta property="og:description" content="Découpe une face de vinyle en pistes nommées et remet les bonnes métadonnées dans tes fichiers. Libre, pour Linux et Windows.">
+<meta property="og:image" content="https://sillon.bideur.fr/apercu.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--noir:#13110f;--carte:#1c1a17;--trait:#34302b;--creme:#f1ede6;--doux:#aca397;--orange:#ff7a2e}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--noir);color:var(--creme);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--orange)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--creme);outline-offset:3px}
+.large{max-width:1080px;margin:0 auto;padding:0 22px}
+nav{display:flex;align-items:center;gap:22px;padding-top:20px;padding-bottom:20px;flex-wrap:wrap}
+nav .marque{display:flex;align-items:center;gap:10px;margin-right:auto;font-weight:700;color:var(--creme);text-decoration:none;font-size:1.15rem}
+nav a{text-decoration:none;color:var(--doux)}nav a:hover{color:var(--creme)}
+
+header{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:center;padding-top:50px;padding-bottom:40px}
+h1{font-size:clamp(2.3rem,6vw,4.2rem);line-height:1.05;letter-spacing:-.03em;font-weight:800}
+h1 em{font-style:normal;color:var(--orange)}
+.chapo{color:var(--doux);font-size:1.2rem;margin:22px 0 30px;max-width:34em}
+.boutons{display:flex;gap:12px;flex-wrap:wrap}
+.bouton{display:inline-block;padding:13px 24px;border-radius:10px;border:1px solid var(--trait);color:var(--creme);text-decoration:none;font-weight:650}
+.bouton.plein{background:var(--orange);border-color:var(--orange);color:#1b1006}
+.bouton:hover{filter:brightness(1.12);border-color:var(--orange)}
+/* Le disque : sillons dessinés en CSS, il tourne lentement. */
+.disque{width:min(100%,380px);aspect-ratio:1;border-radius:50%;justify-self:center;position:relative;
+  background:radial-gradient(circle,var(--noir) 0 2.2%,var(--orange) 2.4% 31%,transparent 31.3%),
+  conic-gradient(from 20deg,transparent 0 12%,#ffffff14 17%,transparent 23% 62%,#ffffff10 67%,transparent 73%),
+  repeating-radial-gradient(circle,#0b0a09 0 3px,#211e1a 3px 4px);
+  box-shadow:0 30px 70px #0009,0 0 0 1px var(--trait);animation:tourne 14s linear infinite}
+.disque::after{content:"SILLON · FACE A";position:absolute;inset:0;display:grid;place-items:start center;padding-top:39%;
+  color:#1b1006;font:800 .78rem/1 system-ui,sans-serif;letter-spacing:.18em}
+@keyframes tourne{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.disque{animation:none}html{scroll-behavior:auto}}
+
+/* La face découpée : un seul long enregistrement devient des pistes. */
+.face{display:grid;grid-template-columns:320fr 208fr 301fr;gap:4px;margin:10px 0 6px}
+.piste{background:var(--carte);border:1px solid var(--trait);border-top:3px solid var(--orange);border-radius:6px;padding:10px 12px 8px;min-width:0}
+.onde{height:46px;opacity:.55;background:repeating-linear-gradient(90deg,var(--creme) 0 2px,transparent 2px 5px);
+  -webkit-mask:var(--forme) center/100% 100% no-repeat;mask:var(--forme) center/100% 100% no-repeat;
+  --forme:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M0 20 8 8 15 14 24 3 33 11 41 6 52 15 60 2 71 10 80 5 92 13 101 4 112 12 120 7 131 16 140 3 152 11 161 6 172 14 183 5 192 12 200 20 192 28 183 35 172 26 161 34 152 29 140 37 131 24 120 33 112 28 101 36 92 27 80 35 71 30 60 38 52 25 41 34 33 29 24 37 15 26 8 32Z'/%3E%3C/svg%3E")}
+.piste b{display:block;color:var(--orange);font-size:.82rem}
+.piste span{display:block;color:var(--doux);font-size:.88rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.legende{color:var(--doux);font-size:.9rem;text-align:center}
+
+section{padding-top:70px}
+h2{font-size:clamp(1.6rem,3.5vw,2.2rem);letter-spacing:-.02em;line-height:1.2;margin-bottom:12px}
+.intro{color:var(--doux);max-width:42em;margin-bottom:28px}
+.mode{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:40px;align-items:center;margin-bottom:60px}
+.mode.inverse>img{order:-1}
+.mode h3{font-size:1.4rem;margin-bottom:12px}
+.mode ol,.mode ul{padding-left:1.2em;color:var(--doux)}.mode li{margin-bottom:9px}.mode li::marker{color:var(--orange)}
+.mode b{color:var(--creme);font-weight:600}
+img{max-width:100%;height:auto;display:block}
+.mode img{border:1px solid var(--trait);border-radius:12px;box-shadow:0 20px 50px #0007}
+
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:22px}
+.carte h3{font-size:1.1rem;margin-bottom:6px}.carte p{color:var(--doux);font-size:.95rem}
+.telecharger .carte{display:flex;flex-direction:column;gap:12px}
+.telecharger .bouton{text-align:center;margin-top:auto}
+code{background:#0b0a09;border:1px solid var(--trait);border-radius:6px;padding:3px 7px;font-size:.84rem;display:block;overflow-wrap:anywhere}
+.petit{color:var(--doux);font-size:.92rem;margin-top:16px}
+
+.avis{border:1px solid var(--orange);border-left-width:6px;border-radius:12px;padding:24px 26px;background:#ff7a2e0f}
+.avis h2{font-size:1.4rem}.avis ul{padding-left:1.2em;margin-top:10px;color:var(--doux)}
+footer{border-top:1px solid var(--trait);margin-top:80px;padding:28px 22px 40px;text-align:center;color:var(--doux);font-size:.9rem}
+
+@media(max-width:820px){header,.mode{grid-template-columns:minmax(0,1fr)}header{padding-top:20px}.disque{width:min(72%,300px)}
+  .mode.inverse>img{order:0}.face{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<nav class="large">
+  <a class="marque" href="/"><img src="/logo.svg" alt="" width="34" height="34">Sillon</a>
+  <a href="#fonctions">Fonctions</a>
+  <a href="#telecharger">Télécharger</a>
+  <a href="https://github.com/bideur2006-code/sillon" rel="noopener">GitHub</a>
+</nav>
+
+<main class="large">
+  <header>
+    <div>
+      <h1>Du vinyle aux pistes <em>bien rangées</em>.</h1>
+      <p class="chapo">Sillon découpe l’enregistrement d’une face en morceaux nommés, et remet les bonnes métadonnées dans tes fichiers audio. Une application libre pour Linux et Windows.</p>
+      <div class="boutons">
+        <a class="bouton plein" href="#telecharger">Télécharger Sillon</a>
+        <a class="bouton" href="https://github.com/bideur2006-code/sillon" rel="noopener">Voir le code</a>
+      </div>
+    </div>
+    <div class="disque" aria-hidden="true"></div>
+  </header>
+
+  <div class="face" aria-label="Exemple : une face découpée en trois pistes">
+    <div class="piste"><div class="onde"></div><b>A1</b><span>One More Time</span></div>
+    <div class="piste"><div class="onde"></div><b>A2</b><span>Aerodynamic</span></div>
+    <div class="piste"><div class="onde"></div><b>A3</b><span>Digital Love</span></div>
+  </div>
+  <p class="legende">Un seul enregistrement en entrée, des fichiers nommés en sortie.</p>
+
+  <section id="fonctions">
+    <h2>Deux outils dans une seule fenêtre</h2>
+    <p class="intro">Les captures ci-dessous ont été faites avec des fichiers audio fabriqués pour les essais.</p>
+
+    <div class="mode">
+      <div>
+        <h3>Découper un vinyle</h3>
+        <ol>
+          <li><b>Glisse tes MP3</b> : une face, ou le disque entier. Le retournement du disque est repéré automatiquement.</li>
+          <li><b>Choisis l’album</b>, puis la face enregistrée.</li>
+          <li><b>Les coupes se placent seules</b> d’après les moments calmes, les durées attendues et des extraits des morceaux.</li>
+          <li><b>Ajuste à la loupe</b> si besoin, au dixième de seconde, en écoutant la transition.</li>
+          <li><b>Enregistre</b> dans ta bibliothèque ou en zip, <b>sans réencoder</b> le MP3.</li>
+        </ol>
+      </div>
+      <img src="/capture-decoupe.png" width="889" height="768" loading="lazy" alt="Écran de vérification des coupes : la forme d’onde, la loupe et les trois pistes">
+    </div>
+
+    <div class="mode inverse">
+      <div>
+        <h3>Taguer des fichiers</h3>
+        <ul>
+          <li>Choisis <b>des fichiers ou un dossier</b>, sous-dossiers compris.</li>
+          <li>Cherche l’album, colle un lien Discogs ou MusicBrainz, ou <b>remplis à la main</b>.</li>
+          <li>Chaque fichier est <b>associé à sa piste</b> ; les cas douteux sont signalés.</li>
+          <li><b>Rien n’est modifié avant ta confirmation</b>, le son n’est pas réencodé et un champ vide ne change rien.</li>
+          <li>MP3, FLAC, M4A, OGG, Opus et WAV, avec la <b>pochette</b>.</li>
+        </ul>
+      </div>
+      <img src="/capture-tags.png" width="865" height="588" loading="lazy" alt="Mode Tags : chaque fichier associé à une piste, avec un fichier vide signalé">
+    </div>
+
+    <div class="grille">
+      <div class="carte"><h3>Légère et rapide</h3><p>Un programme natif écrit en Rust, des paquets de 7 à 14 Mo. L’analyse d’un enregistrement de 14 minutes a pris environ 0,3 s sur un processeur à 16 fils.</p></div>
+      <div class="carte"><h3>L’audio reste chez toi</h3><p>Aucun compte requis. Seules les recherches d’albums, les pochettes et les extraits de comparaison passent par Internet.</p></div>
+      <div class="carte"><h3>Libre</h3><p>Licence MIT : chacun peut utiliser, modifier et partager le code. Interface en français et en anglais.</p></div>
+    </div>
+  </section>
+
+  <section id="telecharger">
+    <h2>Télécharger la version 2.0.0</h2>
+    <p class="intro">Pour processeur 64 bits Intel ou AMD.</p>
+    <div class="grille telecharger">
+      <div class="carte"><h3>Debian, Ubuntu, Mint</h3><p>Debian 12+, Ubuntu 24.04+.</p><code>sudo apt install ./sillon_2.0.0-1_amd64.deb</code>
+        <a class="bouton plein" href="https://github.com/bideur2006-code/sillon/releases/download/v2.0.0/sillon_2.0.0-1_amd64.deb" rel="noopener">Paquet .deb</a></div>
+      <div class="carte"><h3>Fedora</h3><p>Installation en une commande.</p><code>sudo dnf install ./sillon-2.0.0-1.x86_64.rpm</code>
+        <a class="bouton plein" href="https://github.com/bideur2006-code/sillon/releases/download/v2.0.0/sillon-2.0.0-1.x86_64.rpm" rel="noopener">Paquet .rpm</a></div>
+      <div class="carte"><h3>Windows 10 et 11</h3><p>Rien à installer. L’interface n’a <strong>jamais été essayée sur Windows</strong> et le fichier n’est pas signé : Windows affichera un avertissement.</p>
+        <a class="bouton" href="https://github.com/bideur2006-code/sillon/releases/download/v2.0.0/Sillon-2.0.0-windows-x64.exe" rel="noopener">Programme .exe</a></div>
+    </div>
+    <p class="petit"><a href="https://github.com/bideur2006-code/sillon/releases/download/v2.0.0/SHA256SUMS.txt" rel="noopener">Sommes de contrôle</a> · <a href="https://github.com/bideur2006-code/sillon/releases" rel="noopener">Toutes les versions</a></p>
+  </section>
+
+  <section>
+    <div class="avis">
+      <h2>Un projet « vibe codé »</h2>
+      <p><strong>Je ne suis pas développeur.</strong> Ce projet, cette page comprise, a été réalisé en <em>vibe coding</em> avec <a href="https://claude.com/claude-code" rel="noopener">Claude Code</a>, l’IA d’Anthropic : j’ai décrit ce que je voulais et essayé le résultat, et c’est Claude Code qui a écrit le code.</p>
+      <ul>
+        <li>Le code n’a pas été relu par un développeur. Il est fourni tel quel, sans garantie.</li>
+        <li>Le mode Tags modifie tes fichiers et n’a pas de bouton « Annuler » : garde une sauvegarde de ta musique.</li>
+        <li>Je ne pourrai pas forcément répondre aux questions techniques ni corriger les bugs.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>Sillon · logiciel libre sous licence MIT · cette page ne dépose aucun cookie et ne charge rien d’un autre site.</footer>
+</body>
+</html>
