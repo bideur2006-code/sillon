@@ -4,6 +4,14 @@
 
 <h1 align="center">Sillon</h1>
 
+> ## 📦 Branche `nodejs` : ancienne version (1.4.0)
+>
+> Version **Node.js / Svelte / Electron**, conservée telle quelle et **plus mise à jour**.
+> La version actuelle, écrite en Rust, est sur la branche
+> [`main`](https://github.com/bideur2006-code/sillon/tree/main).
+> Paquets de cette ancienne version :
+> [release v1.4.0](https://github.com/bideur2006-code/sillon/releases/tag/v1.4.0).
+
 Découpe l'enregistrement d'un vinyle en pistes nommées, et remet les bonnes métadonnées dans
 tes fichiers audio. Application de bureau pour Linux et Windows, ou page web locale.
 
@@ -77,6 +85,7 @@ modifier des fichiers).
 ```bash
 npm run dist:linux   # release/ : AppImage + .tar.gz
 npm run dist:rpm     # paquet Fedora (après dist:linux, demande rpmbuild)
+npm run dist:deb     # paquet Debian / Ubuntu (après dist:linux)
 npm run dist:win     # .exe portable pour Windows
 ```
 

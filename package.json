@@ -13,7 +13,8 @@
     "dist:linux": "vite build && electron-builder --linux",
     "dist:win": "vite build && electron-builder --win",
     "dist": "vite build && electron-builder --linux --win",
-    "dist:rpm": "bash build/make-rpm.sh"
+    "dist:rpm": "bash build/make-rpm.sh",
+    "dist:deb": "bash build/make-deb.sh"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
