@@ -1,6 +1,0 @@
-# Essais de l'interface : Debian 12 avec un écran virtuel (sans carte graphique).
-FROM docker.io/library/debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      xvfb xauth xdotool imagemagick libgl1 libegl1 libgl1-mesa-dri libxkbcommon0 libxkbcommon-x11-0 \
-      libx11-xcb1 libxcursor1 libxi6 libxrandr2 libasound2 ca-certificates fontconfig fonts-dejavu-core \
- && rm -rf /var/lib/apt/lists/*

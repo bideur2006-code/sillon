@@ -113,19 +113,30 @@ pochettes aux services listés dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md). 
 
 ## Compiler
 
-Avec **podman** (rien d'autre à installer ; compile aussi la version Windows) :
+Sur **Fedora** :
 
 ```bash
-podman build -t sillon-build -f build/Containerfile build
-build/cargo.sh test       # tests
-build/paquets.sh          # paquets/ : .deb, .rpm, .exe
+sudo dnf install cargo gcc pkgconf-pkg-config alsa-lib-devel binutils rpm-build
 ```
 
-Ou avec [Rust](https://rustup.rs/) installé (sous Debian : `pkg-config` et `libasound2-dev`) :
+Sur **Debian / Ubuntu** : `sudo apt install build-essential pkg-config libasound2-dev`, avec
+[Rust](https://rustup.rs/) installé.
+
+Puis :
 
 ```bash
-cargo run --release
+cargo run --release       # lancer l'application
+cargo test                # tests
+build/paquets.sh          # paquets/ : .deb, et .rpm si rpmbuild est installé
 ```
+
+**Version Windows** (depuis Linux, facultatif) : sur Fedora,
+`sudo dnf install mingw64-gcc rust-std-static-x86_64-pc-windows-gnu` ; avec rustup,
+installer MinGW puis `rustup target add x86_64-pc-windows-gnu`. `build/paquets.sh` crée alors
+aussi le `.exe`.
+
+La version Linux exige une bibliothèque C au moins aussi récente que celle de la machine qui l'a
+compilée : pour des paquets destinés à d'anciennes distributions, compiler sur la plus ancienne.
 
 ## Code
 
