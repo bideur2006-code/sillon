@@ -1,37 +1,59 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Logo de Sillon" width="160">
+  <a href="https://sillon.bideur.fr">
+    <img src="site/apercu.png" alt="Sillon : découpe tes vinyles en pistes et range les tags de ta musique. Linux, Windows, libre (MIT)." width="100%">
+  </a>
 </p>
-
-<h1 align="center">Sillon</h1>
 
 <p align="center">
-  Découpe l'enregistrement d'un vinyle en pistes nommées, et remet les bonnes métadonnées
-  dans tes fichiers audio.<br>
-  Application native écrite en <b>Rust</b>, pour Linux et Windows.
+  <a href="https://github.com/bideur2006-code/sillon/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/bideur2006-code/sillon?style=flat-square&label=version&color=ff7a2e"></a>
+  <img alt="Linux et Windows" src="https://img.shields.io/badge/Linux%20%C2%B7%20Windows-1c1a17?style=flat-square">
+  <img alt="Écrit en Rust" src="https://img.shields.io/badge/Rust-natif-1c1a17?style=flat-square&logo=rust&logoColor=f1ede6">
+  <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-1c1a17?style=flat-square"></a>
+  <img alt="Vibe codé avec Claude Code" src="https://img.shields.io/badge/vibe%20cod%C3%A9%20avec-Claude%20Code-ff7a2e?style=flat-square">
 </p>
 
-<p align="center"><a href="https://sillon.bideur.fr"><b>sillon.bideur.fr</b></a></p>
+<h3 align="center">
+  <a href="https://github.com/bideur2006-code/sillon/releases/latest">Télécharger</a>
+  &nbsp;·&nbsp;
+  <a href="https://sillon.bideur.fr">Site du projet</a>
+  &nbsp;·&nbsp;
+  <a href="#ce-que-fait-sillon">Ce que fait Sillon</a>
+  &nbsp;·&nbsp;
+  <a href="#compiler">Compiler</a>
+</h3>
 
-> ## ⚠️ Projet « vibe codé »
->
-> **Je ne suis pas développeur.** Ce projet a été entièrement réalisé en *vibe coding* avec
-> **[Claude Code](https://claude.com/claude-code)** (l'IA d'Anthropic) : j'ai décrit ce que je
-> voulais et essayé le résultat, et **c'est Claude Code qui a écrit le code**, les tests et
-> cette documentation.
+<p align="center">
+  Tu enregistres un vinyle en un seul long fichier ? Sillon le <b>découpe en pistes nommées</b>,<br>
+  ajoute la pochette et range le tout dans <code>Artiste/Album/01 - Titre.mp3</code>.<br>
+  Et il remet les <b>bonnes métadonnées</b> dans le reste de ta musique.
+</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <img src="site/capture-decoupe.png" alt="Écran « Vérifie les coupes » : forme d'onde avec les repères A1, A2, A3, loupe sur la transition et liste des pistes avec leurs durées">
+      <br><b>Découpe</b> : coupes placées automatiquement, ajustables à la loupe
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="site/capture-tags.png" alt="Mode Tags : chaque fichier est associé à sa piste avec disque, numéro, titre et artiste ; un fichier vide est signalé">
+      <br><b>Tags</b> : chaque fichier associé à sa piste, rien n'est écrit sans ta confirmation
+    </td>
+  </tr>
+</table>
+
+> [!WARNING]
+> **Projet « vibe codé ». Je ne suis pas développeur.** Sillon a été entièrement réalisé en *vibe coding* avec **[Claude Code](https://claude.com/claude-code)** (l'IA d'Anthropic) : j'ai décrit ce que je voulais et essayé le résultat, et **c'est Claude Code qui a écrit le code**, les tests et cette documentation.
 >
 > - Le code n'a **pas été relu par un développeur**.
 > - Il est fourni **tel quel, sans aucune garantie** (voir la [licence](LICENSE)).
-> - Le mode Tags **modifie tes fichiers** : fais d'abord un essai sur une copie, et garde une
->   sauvegarde de ta musique.
-> - Je ne pourrai pas forcément répondre aux questions techniques ni corriger les bugs.
->   Les copies du projet (*forks*) et les améliorations sont les bienvenues.
+> - Le mode Tags **modifie tes fichiers** : fais d'abord un essai sur une copie, et garde une sauvegarde de ta musique.
+> - Je ne pourrai pas forcément répondre aux questions techniques ni corriger les bugs. Les copies du projet (*forks*) et les améliorations sont les bienvenues.
 
-*This project was entirely “vibe coded” with Claude Code. I am not a developer. No warranty.*
+---
 
 ## Télécharger
 
-Dans les [**Releases**](https://github.com/bideur2006-code/sillon/releases/latest)
-(processeur 64 bits Intel / AMD) :
+Dans les [**Releases**](https://github.com/bideur2006-code/sillon/releases/latest), pour processeur 64 bits Intel / AMD :
 
 | Système | Fichier | Installation |
 |---|---|---|
@@ -39,40 +61,32 @@ Dans les [**Releases**](https://github.com/bideur2006-code/sillon/releases/lates
 | **Fedora** | `sillon-….x86_64.rpm` | `sudo dnf install ./sillon-*.x86_64.rpm` |
 | **Windows 10 / 11** | `Sillon-…-windows-x64.exe` | double-clic, rien à installer |
 
-⚠ **Windows :** l'interface n'a **jamais été essayée sur Windows** (seul le démarrage du programme
-a été vérifié avec Wine). Le fichier n'est pas signé : « Informations complémentaires » puis
-« Exécuter quand même ».
+> [!CAUTION]
+> **Windows :** l'interface n'a **jamais été essayée sur Windows** (seul le démarrage du programme a été vérifié avec Wine). Le fichier n'est pas signé : « Informations complémentaires » puis « Exécuter quand même ».
 
 ## Ce que fait Sillon
 
-### ✂ Découper un vinyle
+### Découper un vinyle
 
-1. Choisis **« Une face »** ou **« Disque entier »** (un fichier, ou un par face), et glisse tes
-   MP3. Avec un seul fichier, le moment où le disque a été retourné est trouvé automatiquement.
+1. Choisis **« Une face »** ou **« Disque entier »** (un fichier, ou un par face), et glisse tes MP3. Avec un seul fichier, le moment où le disque a été retourné est trouvé automatiquement.
 2. Cherche l'album, puis choisis la face ou le disque enregistré.
-3. Les coupes sont placées automatiquement : début et fin retirés, moments calmes suivis d'une
-   reprise, durées attendues, comparaison avec les extraits Apple Music (qui mesure aussi la
-   vitesse de la platine), enchaînements repérés par le changement d'harmonie.
-4. Corrige au besoin avec la loupe (← → 0,1 s, Maj+← → 1 s, Espace pour écouter, Entrée pour
-   valider).
-5. Enregistre dans ton dossier de musique (`Artiste/Album/01 - Titre.mp3` + `cover.jpg`) ou en
-   zip. Le MP3 est découpé **sans réencodage**.
+3. Les coupes sont placées automatiquement (voir [comment](#comment-les-coupes-sont-placées)).
+4. Corrige au besoin avec la loupe : <kbd>←</kbd> <kbd>→</kbd> 0,1 s, <kbd>Maj</kbd>+<kbd>←</kbd> <kbd>→</kbd> 1 s, <kbd>Espace</kbd> pour écouter, <kbd>Entrée</kbd> pour valider.
+5. Enregistre dans ton dossier de musique (`Artiste/Album/01 - Titre.mp3` + `cover.jpg`) ou en zip. Le MP3 est découpé **sans réencodage**.
 
-### 🏷 Taguer des fichiers
+### Taguer des fichiers
 
-1. Choisis **des fichiers** ou **un dossier** (sous-dossiers compris), ou glisse-les dans la
-   fenêtre. Plusieurs albums se traitent un par un.
-2. Cherche l'album (la recherche est préremplie), colle un lien Discogs / MusicBrainz, ou
-   choisis **« Remplir à la main »**.
-3. Chaque fichier est associé à sa piste d'après son titre, sa durée et son numéro. Les cas
-   douteux sont signalés **« À vérifier »**.
+1. Choisis **des fichiers** ou **un dossier** (sous-dossiers compris), ou glisse-les dans la fenêtre. Plusieurs albums se traitent un par un.
+2. Cherche l'album (la recherche est préremplie), colle un lien Discogs / MusicBrainz, ou choisis **« Remplir à la main »**.
+3. Chaque fichier est associé à sa piste d'après son titre, sa durée et son numéro. Les cas douteux sont signalés **« À vérifier »**.
 4. Rien n'est modifié avant ta confirmation.
 
-**Champs écrits :** titre, artiste, artiste de l'album, album, année, genre, numéro et total des
-pistes et des disques, label, référence catalogue, code-barres, ISRC (quand MusicBrainz le
-connaît), compilation, identifiant MusicBrainz, pochette. La disponibilité dépend de la fiche.
+**Formats :** MP3 · FLAC · M4A/M4B · OGG · Opus · WAV
 
-**Formats :** MP3, FLAC, M4A/M4B, OGG, Opus, WAV.
+<details>
+<summary><b>Champs écrits, sécurité des fichiers et limites</b></summary>
+
+**Champs écrits :** titre, artiste, artiste de l'album, album, année, genre, numéro et total des pistes et des disques, label, référence catalogue, code-barres, ISRC (quand MusicBrainz le connaît), compilation, identifiant MusicBrainz, pochette. La disponibilité dépend de la fiche.
 
 **Sécurité des fichiers :**
 - le son n'est pas réencodé ;
@@ -80,16 +94,32 @@ connaît), compilation, identifiant MusicBrainz, pochette. La disponibilité dé
 - chaque fichier est relu et contrôlé avant de remplacer l'original, d'un seul coup ;
 - ⚠ **il n'y a pas de bouton « Annuler »** : les anciennes valeurs remplacées sont perdues.
 
-**Limites :** en mode Tags, les MP3 sont écrits en ID3v2.4, que certains vieux lecteurs lisent
-mal ; Sillon ne renomme pas les fichiers ; au plus 20 000 fichiers par dossier.
+**Limites :** en mode Tags, les MP3 sont écrits en ID3v2.4, que certains vieux lecteurs lisent mal ; Sillon ne renomme pas les fichiers ; au plus 20 000 fichiers par dossier.
+</details>
 
-## Performances
+## Comment les coupes sont placées
 
-- Un seul programme natif : ni Electron, ni navigateur embarqué.
-- Paquets de **7 à 14 Mo** (environ 100 à 127 Mo pour l'ancienne version Electron).
-- Calculs répartis sur tous les cœurs : sur un processeur à 16 fils, l'analyse d'un
-  enregistrement de 14 minutes a pris **environ 0,3 s**, et le placement des coupes quelques
-  millisecondes.
+```mermaid
+flowchart LR
+    A["Enregistrement<br>du vinyle"] --> B["Début et fin retirés"]
+    A --> C["Moments calmes<br>suivis d'une reprise"]
+    A --> D["Durées attendues<br>de l'album"]
+    A --> E["Extraits Apple Music<br>+ vitesse de la platine"]
+    A --> F["Changement d'harmonie<br>(enchaînements)"]
+    B & C & D & E & F --> G["Repères proposés"]
+    G -->|"loupe, si besoin"| H["Pistes MP3<br>sans réencodage"]
+```
+
+Plusieurs indices se recoupent : les silences seuls ne suffisent pas sur un disque où les morceaux s'enchaînent. La comparaison avec les extraits Apple Music mesure aussi la vitesse réelle de la platine, et le changement d'harmonie repère les transitions sans blanc.
+
+## Rapide et léger
+
+| | |
+|---|---|
+| **Un seul programme natif** | ni Electron, ni navigateur embarqué |
+| **Paquets de 7 à 14 Mo** | environ 100 à 127 Mo pour l'ancienne version Electron |
+| **Analyse d'un enregistrement de 14 min** | environ **0,3 s** sur un processeur à 16 fils, calculs répartis sur tous les cœurs |
+| **Placement des coupes** | quelques millisecondes |
 
 ## En ligne de commande
 
@@ -100,18 +130,17 @@ sillon --tags ~/Musique/Album     # mode Tags sur un dossier
 
 ## Recherche des albums
 
-Aucun compte n'est nécessaire : la recherche passe par **MusicBrainz**, puis charge la fiche
-**Discogs** liée quand elle existe. *Facultatif :* la variable d'environnement
-`SILLON_DISCOGS_TOKEN` (token personnel Discogs) active la recherche Discogs directe.
+Aucun compte n'est nécessaire : la recherche passe par **MusicBrainz**, puis charge la fiche **Discogs** liée quand elle existe.
+*Facultatif :* la variable d'environnement `SILLON_DISCOGS_TOKEN` (token personnel Discogs) active la recherche Discogs directe.
 
 ## Vie privée
 
-L'audio reste sur ton ordinateur. Sillon envoie les recherches d'albums et le téléchargement des
-pochettes aux services listés dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md). Les réglages
-(dossier de musique, langue) sont dans `~/.config/sillon/` (Linux) ou `%APPDATA%\sillon\`
-(Windows).
+**L'audio reste sur ton ordinateur.** Sillon envoie seulement les recherches d'albums et le téléchargement des pochettes aux services listés dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md). Les réglages (dossier de musique, langue) sont dans `~/.config/sillon/` (Linux) ou `%APPDATA%\sillon\` (Windows).
 
 ## Compiler
+
+<details>
+<summary><b>Dépendances, compilation et paquets</b></summary>
 
 Sur **Fedora** :
 
@@ -119,8 +148,7 @@ Sur **Fedora** :
 sudo dnf install cargo gcc pkgconf-pkg-config alsa-lib-devel binutils rpm-build
 ```
 
-Sur **Debian / Ubuntu** : `sudo apt install build-essential pkg-config libasound2-dev`, avec
-[Rust](https://rustup.rs/) installé.
+Sur **Debian / Ubuntu** : `sudo apt install build-essential pkg-config libasound2-dev`, avec [Rust](https://rustup.rs/) installé.
 
 Puis :
 
@@ -130,15 +158,13 @@ cargo test                # tests
 build/paquets.sh          # paquets/ : .deb, et .rpm si rpmbuild est installé
 ```
 
-**Version Windows** (depuis Linux, facultatif) : sur Fedora,
-`sudo dnf install mingw64-gcc rust-std-static-x86_64-pc-windows-gnu` ; avec rustup,
-installer MinGW puis `rustup target add x86_64-pc-windows-gnu`. `build/paquets.sh` crée alors
-aussi le `.exe`.
+**Version Windows** (depuis Linux, facultatif) : sur Fedora, `sudo dnf install mingw64-gcc rust-std-static-x86_64-pc-windows-gnu` ; avec rustup, installer MinGW puis `rustup target add x86_64-pc-windows-gnu`. `build/paquets.sh` crée alors aussi le `.exe`.
 
-La version Linux exige une bibliothèque C au moins aussi récente que celle de la machine qui l'a
-compilée : pour des paquets destinés à d'anciennes distributions, compiler sur la plus ancienne.
+La version Linux exige une bibliothèque C au moins aussi récente que celle de la machine qui l'a compilée : pour des paquets destinés à d'anciennes distributions, compiler sur la plus ancienne.
+</details>
 
-## Code
+<details>
+<summary><b>Organisation du code</b></summary>
 
 | Fichier | Rôle |
 |---|---|
@@ -153,9 +179,19 @@ compilée : pour des paquets destinés à d'anciennes distributions, compiler su
 | `tests/` | tests |
 | `site/` | page web du projet ([sillon.bideur.fr](https://sillon.bideur.fr)) : fichiers statiques, à copier tels quels sur un serveur web |
 
-La version 1.x (Electron) reste consultable dans l'historique Git.
+La version 1.x (Electron) reste consultable dans l'historique Git et dans la release [v1.4.0](https://github.com/bideur2006-code/sillon/releases/tag/v1.4.0).
+</details>
+
+## In English
+
+**Sillon** splits a vinyl recording into named tracks (lossless MP3 cutting, automatic cut detection, cover art) and writes correct metadata into your audio files (MP3, FLAC, M4A, OGG, Opus, WAV). Native Rust app for Linux and Windows, MIT licence.
+*This project was entirely “vibe coded” with Claude Code. I am not a developer. No warranty.* More on [sillon.bideur.fr](https://sillon.bideur.fr).
 
 ## Licence
 
-[MIT](LICENSE) : chacun peut utiliser, modifier et partager le code, en gardant la mention de
-licence. Les bibliothèques gardent la leur : voir [LICENCES-TIERCES.md](LICENCES-TIERCES.md).
+[MIT](LICENSE) : chacun peut utiliser, modifier et partager le code, en gardant la mention de licence. Les bibliothèques gardent la leur : voir [LICENCES-TIERCES.md](LICENCES-TIERCES.md).
+
+<p align="center">
+  <img src="assets/logo.svg" alt="" width="56"><br>
+  <sub>Sillon · vibe codé avec <a href="https://claude.com/claude-code">Claude Code</a></sub>
+</p>
