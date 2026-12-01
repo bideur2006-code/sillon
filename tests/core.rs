@@ -503,3 +503,57 @@ fn reechantillonnage() {
     // au-delà de 4 kHz le son doit disparaître au lieu de se replier
     assert!(rms(&sillon::audio::resample(&tone(7000.0, 44100), 44100, 8000)) < 0.02);
 }
+
+/// Sillon fermé après la dernière note : grondement plus fort que les silences entre les pistes,
+/// craquement à chaque tour (45 tours : 1,33 s), puis le bras qui se lève et le bruit du préampli.
+fn face_avec_blanc_de_fin(fade: bool) -> Vec<f32> {
+    let mut r = Noise(9);
+    let mut x = Vec::new();
+    let mut add = |d: f64, f: &mut dyn FnMut(f64, f64, &mut Noise) -> f64| {
+        for j in 0..samples(d) {
+            x.push(f(j as f64 / 8000.0, d, &mut r) as f32);
+        }
+    };
+    let music = |freq: f64| move |t: f64, _: f64, r: &mut Noise| 0.3 * sine(freq, t) + 0.02 * r.next();
+    add(2.0, &mut |_, _, r| 0.002 * r.next());
+    add(150.0, &mut music(220.0));
+    add(1.5, &mut |_, _, r| 0.002 * r.next());
+    add(180.0, &mut music(330.0));
+    add(1.5, &mut |_, _, r| 0.002 * r.next());
+    add(160.0, &mut |t, d, r| {
+        let gain = if fade { ((d - t) / 8.0).clamp(0.0, 1.0) } else { 1.0 };
+        (0.3 * sine(262.0, t) + 0.02 * r.next()) * gain
+    });
+    add(90.0, &mut |t, _, r| 0.03 * sine(31.0, t) + 0.004 * r.next() + if t % 1.333 < 0.004 { 0.4 } else { 0.0 });
+    add(0.2, &mut |_, _, r| 0.5 * r.next());
+    add(5.0, &mut |_, _, r| 0.0003 * r.next());
+    x
+}
+
+#[test]
+fn blanc_de_fin_ignore() {
+    let env = compute_envelope(&face_avec_blanc_de_fin(false), SR);
+    let d = run(&env, &[Some(150.0), Some(180.0), Some(160.0)]);
+    let runout = d.bounds.runout.expect("blanc de fin non repéré");
+    near(runout, 495.0, 0.3);
+    near(d.bounds.end, 496.0, 0.3);
+    near(d.cuts[0].time, 153.1, 0.6);
+    near(d.cuts[1].time, 334.6, 0.6);
+    assert!(d.cuts.iter().all(|c| c.confident));
+    near(d.scale.unwrap(), 1.0, 0.01);
+}
+
+#[test]
+fn blanc_de_fin_apres_un_fondu() {
+    let env = compute_envelope(&face_avec_blanc_de_fin(true), SR);
+    let d = run(&env, &[Some(150.0), Some(180.0), Some(160.0)]);
+    // le fondu est gardé jusqu'à ce qu'il se perde dans le bruit du sillon
+    let runout = d.bounds.runout.expect("blanc de fin non repéré");
+    assert!(runout > 492.0 && runout < 495.3, "{runout}");
+}
+
+#[test]
+fn pas_de_blanc_de_fin_sans_bruit() {
+    let d = run(&base_parts(), &[Some(42.0), Some(69.0), Some(37.0)]);
+    assert!(d.bounds.runout.is_none());
+}

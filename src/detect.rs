@@ -96,6 +96,63 @@ fn threshold(smoothed: &[f32], sensitivity: f64) -> f64 {
 pub struct Bounds {
     pub start: f64,
     pub end: f64,
+    /// instant où la musique s'arrête quand un blanc de fin (sillon fermé) a été retiré
+    pub runout: Option<f64>,
+}
+
+/// Blanc de fin de face : après la dernière note, le diamant tourne dans le sillon fermé
+/// (grondement, craquement à chaque tour, parfois le bruit du bras qui se lève) jusqu'à l'arrêt de
+/// l'enregistrement. Ce bruit peut être plus fort que les silences entre les morceaux : il passait
+/// alors pour de la musique, la dernière piste s'allongeait et toutes les coupes se décalaient.
+///
+/// Méthode : la musique est la dernière zone forte d'au moins 8 s (niveau médian sur 3 s, insensible
+/// aux craquements), on mesure le bruit du sillon juste après, puis on suit le fondu final jusqu'à
+/// ce qu'il rejoigne ce bruit. Renvoie la fin de la musique si au moins 2 s de blanc la suivent.
+pub fn find_runout(env: &Envelope) -> Option<f64> {
+    let hop = env.hop;
+    let n = env.db.len();
+    let frames = |seconds: f64| ((seconds / hop).round() as usize).max(1);
+    if n < frames(12.0) {
+        return None;
+    }
+    let slow = declick(&env.db, frames(1.5));
+    let quick = declick(&env.db, frames(0.25));
+    let mut levels: Vec<f32> = slow.iter().copied().filter(|&v| v > -90.0).collect();
+    if levels.is_empty() {
+        return None;
+    }
+    levels.sort_unstable_by(f32::total_cmp);
+    let loud = levels[levels.len() * 7 / 10];
+    let limit = loud - 18.0;
+    // dernière zone forte d'au moins 8 s, en partant de la fin
+    let need = frames(8.0);
+    let mut count = 0;
+    let mut music_end = None;
+    for i in (0..n).rev() {
+        if slow[i] >= limit {
+            count += 1;
+            if count >= need {
+                music_end = Some(i + count - 1);
+                break;
+            }
+        } else {
+            count = 0;
+        }
+    }
+    let m = music_end?;
+    // bruit du sillon vide : les 10 s qui suivent (le bras est rarement levé avant)
+    let mut tail: Vec<f32> = slow[m + 1..(m + 1 + frames(10.0)).min(n)].iter().copied().filter(|&v| v > -90.0).collect();
+    if tail.len() < frames(2.0) {
+        return None;
+    }
+    tail.sort_unstable_by(f32::total_cmp);
+    let noise = tail[tail.len() / 2];
+    if loud - noise < 15.0 {
+        return None; // pas assez calme pour être sûr que ce n'est plus de la musique
+    }
+    // le fondu final continue tant qu'il dépasse nettement ce bruit
+    let end = (m..n).find(|&k| quick[k] < noise + 6.0)?;
+    ((n - end) as f64 * hop >= 2.0).then(|| end as f64 * hop)
 }
 
 /// Début et fin de la musique : on ignore la pose du diamant et le sillon de fin.
@@ -104,7 +161,7 @@ pub fn find_music_bounds(env: &Envelope, s: &DetectSettings) -> Bounds {
     let thr = threshold(&sm, s.sensitivity);
     let n = sm.len();
     if n == 0 {
-        return Bounds { start: 0.0, end: 0.0 };
+        return Bounds { start: 0.0, end: 0.0, runout: None };
     }
     let above = |v: f32| f64::from(v) >= thr;
     let sustain = ((2.0 / env.hop).round() as usize).max(1);
@@ -122,9 +179,16 @@ pub fn find_music_bounds(env: &Envelope, s: &DetectSettings) -> Bounds {
     if let Some(i) = (end.saturating_sub(r)..=(end + r).min(n - 1)).rev().find(|&i| above(fine[i])) {
         end = i;
     }
+    let mut music_end = (end + 1) as f64 * env.hop;
+    // le blanc de fin ne fait que raccourcir : s'il est sous le seuil, il était déjà ignoré
+    let runout = find_runout(env).filter(|&t| t < music_end - 0.5 && t > start as f64 * env.hop + 5.0);
+    if let Some(t) = runout {
+        music_end = t;
+    }
     Bounds {
         start: (start as f64 * env.hop - s.lead_margin).max(0.0),
-        end: ((end + 1) as f64 * env.hop + s.tail_margin).min(n as f64 * env.hop),
+        end: (music_end + s.tail_margin).min(n as f64 * env.hop),
+        runout,
     }
 }
 
@@ -134,6 +198,8 @@ pub struct Candidate {
     pub time: f64,
     /// force de la frontière
     pub score: f64,
+    /// trouvée par un changement d'harmonie (enchaînement sans silence)
+    pub harmonic: bool,
 }
 
 /// Données facultatives qui rendent la détection plus fine.
@@ -337,7 +403,7 @@ pub fn boundary_candidates(env: &Envelope, bounds: Bounds, s: &DetectSettings, e
             }
             // jamais après le début de la piste suivante : on ne mange pas la première note
             let time = (onset - s.pre_roll).max(a as f64 * hop).min(onset - 0.02);
-            out.push(Candidate { time, score: total });
+            out.push(Candidate { time, score: total, harmonic: false });
         }
     }
     // enchaînements sans silence : changements d'harmonie marqués
@@ -356,7 +422,11 @@ pub fn boundary_candidates(env: &Envelope, bounds: Bounds, s: &DetectSettings, e
                 // seulement là où rien n'a été vu : renforcer les frontières existantes
                 // avantagerait aussi les changements d'accords dans un morceau
                 if !out.iter().any(|c| (c.time - time).abs() < 2.0) {
-                    out.push(Candidate { time, score: ((f64::from(novelty[i]) - 0.2) * 40.0).min(14.0) });
+                    out.push(Candidate {
+                        time,
+                        score: ((f64::from(novelty[i]) - 0.2) * 40.0).min(14.0),
+                        harmonic: true,
+                    });
                 }
             }
             out.sort_by(|x, y| x.time.total_cmp(&y.time));
@@ -378,6 +448,13 @@ pub struct TrackAnchor {
     pub length: f64,
 }
 
+/// Durée enregistrée / durée d'origine : la vitesse mesurée de la platine, sinon la longueur de
+/// la musique divisée par la somme des durées.
+fn duration_scale(bounds: Bounds, durations: &[f64], speed: Option<f64>) -> f64 {
+    let total: f64 = durations.iter().sum();
+    speed.unwrap_or(if total > 0.0 { (bounds.end - bounds.start) / total } else { 1.0 })
+}
+
 /// Choix global des coupes : la combinaison de frontières qui maximise (force) − (écart aux
 /// durées attendues). Une erreur sur une coupe ne décale plus les suivantes.
 fn cuts_from_durations(
@@ -392,8 +469,7 @@ fn cuts_from_durations(
     if count <= 1 {
         return Vec::new();
     }
-    let total: f64 = durations.iter().sum();
-    let scale = speed.unwrap_or((bounds.end - bounds.start) / total);
+    let scale = duration_scale(bounds, durations, speed);
     let lengths: Vec<f64> = durations.iter().map(|d| d * scale).collect();
     let sigma: Vec<f64> = lengths
         .iter()
@@ -515,6 +591,25 @@ fn cuts_from_count(candidates: &[Candidate], count: usize) -> Vec<Cut> {
     chosen.into_iter().map(|c| Cut { time: c.time, confident: c.score >= 14.0 }).collect()
 }
 
+/// D'où vient une coupe (pour expliquer la découpe).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CutSource {
+    /// un calme suivi d'une reprise
+    Silence,
+    /// un changement d'harmonie, sans silence
+    Harmony,
+    /// aucune frontière convenable : position calculée à partir des durées
+    Expected,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct CutInfo {
+    pub source: CutSource,
+    pub score: f64,
+    /// instant attendu d'après les durées de la fiche (mises à l'échelle)
+    pub expected: Option<f64>,
+}
+
 #[derive(Debug, Clone)]
 pub struct Detection {
     pub bounds: Bounds,
@@ -522,6 +617,12 @@ pub struct Detection {
     pub cuts: Vec<Cut>,
     /// frontières repérées (pour aimanter les retouches)
     pub candidates: Vec<f64>,
+    /// explication de chaque coupe, dans le même ordre que `cuts`
+    pub why: Vec<CutInfo>,
+    /// frontières trouvées par l'harmonie (parmi `candidates`)
+    pub harmonic: usize,
+    /// échelle appliquée aux durées de la fiche (None : pas de durées)
+    pub scale: Option<f64>,
 }
 
 pub fn detect(
@@ -534,11 +635,43 @@ pub fn detect(
     let bounds = find_music_bounds(env, s);
     let candidates = boundary_candidates(env, bounds, s, extra);
     let known: Option<Vec<f64>> = durations.iter().map(|d| d.filter(|&d| d > 0.0)).collect();
-    let cuts = match known {
-        Some(d) => cuts_from_durations(&candidates, bounds, &d, s, anchors, extra.speed),
-        None => cuts_from_count(&candidates, durations.len()),
+    let (cuts, scale, expected) = match &known {
+        Some(d) => {
+            let scale = duration_scale(bounds, d, extra.speed);
+            let mut at = bounds.start;
+            let expected: Vec<f64> = d.iter().map(|l| {
+                at += l * scale;
+                at
+            })
+            .collect();
+            (cuts_from_durations(&candidates, bounds, d, s, anchors, extra.speed), Some(scale), expected)
+        }
+        None => (cuts_from_count(&candidates, durations.len()), None, Vec::new()),
     };
-    Detection { bounds, cuts, candidates: candidates.iter().map(|c| c.time).collect() }
+    let why = cuts
+        .iter()
+        .enumerate()
+        .map(|(k, cut)| {
+            let found = candidates.iter().find(|c| c.time == cut.time);
+            CutInfo {
+                source: match found {
+                    Some(c) if c.harmonic => CutSource::Harmony,
+                    Some(_) => CutSource::Silence,
+                    None => CutSource::Expected,
+                },
+                score: found.map_or(0.0, |c| c.score),
+                expected: expected.get(k).copied(),
+            }
+        })
+        .collect();
+    Detection {
+        bounds,
+        cuts,
+        candidates: candidates.iter().map(|c| c.time).collect(),
+        why,
+        harmonic: candidates.iter().filter(|c| c.harmonic).count(),
+        scale,
+    }
 }
 
 /// Un seul fichier pour les deux faces : instant où le disque a été retourné (le plus long

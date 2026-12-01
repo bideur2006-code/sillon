@@ -155,6 +155,8 @@ struct Part {
     cuts: Vec<detect::Cut>,
     candidates: Vec<f64>,
     auto: Vec<f64>,
+    /// résultat brut de la détection, pour l'expliquer
+    report: Option<detect::Detection>,
     anchors: Vec<Option<Anchor>>,
     detected: bool,
     edited: bool,
@@ -538,6 +540,7 @@ impl Cut {
                 cuts: Vec::new(),
                 candidates: Vec::new(),
                 auto: Vec::new(),
+                report: None,
                 anchors: vec![None; tracks],
                 detected: false,
                 edited: false,
@@ -596,8 +599,9 @@ impl Cut {
             .collect();
         // on se place sur la première coupe à vérifier (sinon la première entre deux pistes)
         part.selected = d.cuts.iter().position(|c| !c.confident).map_or(1.min(d.cuts.len() + 1), |i| i + 1);
-        part.cuts = d.cuts;
-        part.candidates = d.candidates;
+        part.cuts = d.cuts.clone();
+        part.candidates = d.candidates.clone();
+        part.report = Some(d);
         part.detected = true;
     }
 
@@ -1264,6 +1268,9 @@ impl Cut {
                     }
                 });
             }
+            if let Some(report) = &part.report {
+                explain(ui, lang, &p, report, &part.side, slice.duration);
+            }
             if let Some((a, b)) = play {
                 self.audio_error = self.player.play_range(&index, a + slice.offset, b + slice.offset).err();
             }
@@ -1426,4 +1433,148 @@ impl Cut {
             dialog.pick_folder()
         }));
     }
+}
+
+/// Volet « Comment la découpe a été faite » : chaque étape de la détection avec ses chiffres.
+fn explain(ui: &mut egui::Ui, lang: Lang, p: &theme::Palette, d: &detect::Detection, side: &Side, duration: f64) {
+    let id = ui.make_persistent_id("explication-decoupe");
+    egui::CollapsingHeader::new(lang.t("Comment la découpe a été faite", "How the cuts were made")).id_salt(id).show(
+        ui,
+        |ui| {
+            let step = |ui: &mut egui::Ui, n: usize, text: String| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(format!("{n}.")).strong().color(p.accent));
+                    ui.label(text);
+                });
+            };
+            let b = d.bounds;
+            step(
+                ui,
+                1,
+                format!(
+                    "{} {} → {}.",
+                    lang.t(
+                        "Début et fin de la musique : on ignore la pose du diamant et le bruit de fin (lissage sur 1 s, seuil entre le moment le plus calme et le volume moyen). Musique gardée",
+                        "Start and end of the music: needle drop and end noise are skipped (1 s smoothing, threshold between the quietest moment and the average level). Music kept",
+                    ),
+                    time(b.start, 1),
+                    time(b.end, 1)
+                ),
+            );
+            match b.runout {
+                Some(t) => step(
+                    ui,
+                    2,
+                    format!(
+                        "{} {} {} {} {}",
+                        lang.t("Blanc de fin (sillon fermé) repéré : la musique s’arrête à", "Run-out groove found: the music stops at"),
+                        time(t, 1),
+                        lang.t(", les", ", the following"),
+                        time(duration - t, 0),
+                        lang.t(
+                            "suivantes (grondement, craquement à chaque tour, bras levé) sont ignorées et ne faussent plus les durées.",
+                            "(rumble, a click every turn, arm lift) are ignored and no longer skew the durations.",
+                        )
+                    ),
+                ),
+                None => step(
+                    ui,
+                    2,
+                    lang.t(
+                        "Pas de blanc de fin bruyant après la dernière note (ou déjà sous le seuil).",
+                        "No noisy run-out after the last note (or already below the threshold).",
+                    )
+                    .to_string(),
+                ),
+            }
+            step(
+                ui,
+                3,
+                format!(
+                    "{} {} {} {}",
+                    d.candidates.len(),
+                    lang.t(
+                        "frontières possibles : un moment calme par rapport aux 10 s autour, suivi d’une reprise ; bonus pour le souffle du sillon vide et les fondus de sortie. Dont",
+                        "possible boundaries: a quiet moment compared to the surrounding 10 s, followed by a restart; bonus for empty-groove hiss and fade-outs. Including",
+                    ),
+                    d.harmonic,
+                    lang.t("par changement d’harmonie (enchaînements sans silence).", "from a change of harmony (gapless transitions)."),
+                ),
+            );
+            match d.scale {
+                Some(scale) => step(
+                    ui,
+                    4,
+                    format!(
+                        "{} ×{scale:.3}{}",
+                        lang.t(
+                            "Durées de la fiche mises à l’échelle de l’enregistrement",
+                            "Release durations scaled to the recording",
+                        ),
+                        lang.t(
+                            ", puis choix global : la combinaison de frontières qui colle le mieux aux durées (une erreur ne décale pas les suivantes).",
+                            ", then a global choice: the combination of boundaries that best fits the durations (one mistake does not shift the others).",
+                        )
+                    ),
+                ),
+                None => step(
+                    ui,
+                    4,
+                    lang.t(
+                        "Pas de durées sur la fiche : on garde les frontières les plus marquées (au moins 15 s d’écart).",
+                        "No durations on the release: the strongest boundaries are kept (at least 15 s apart).",
+                    )
+                    .to_string(),
+                ),
+            }
+            step(
+                ui,
+                5,
+                lang.t(
+                    "Chaque coupe est calée 5 ms avant la première note, moins le silence gardé avant la piste. Détail :",
+                    "Each cut is placed 5 ms before the first note, minus the silence kept before the track. Details:",
+                )
+                .to_string(),
+            );
+            egui::Grid::new(id.with("grille")).striped(true).spacing([14.0, 4.0]).show(ui, |ui| {
+                for h in [
+                    lang.t("Coupe", "Cut"),
+                    lang.t("Posée à", "Placed at"),
+                    lang.t("Attendue à", "Expected at"),
+                    lang.t("Trouvée par", "Found by"),
+                    lang.t("Force", "Strength"),
+                    lang.t("État", "Status"),
+                ] {
+                    ui.label(RichText::new(h).strong());
+                }
+                ui.end_row();
+                for (k, (cut, why)) in d.cuts.iter().zip(&d.why).enumerate() {
+                    let name = |i: usize| side.tracks.get(i).map_or(String::new(), |t| t.position.clone());
+                    ui.monospace(format!("{} → {}", name(k), name(k + 1)));
+                    ui.monospace(time(cut.time, 1));
+                    ui.monospace(why.expected.map_or("—".to_string(), |e| time(e, 1)));
+                    ui.label(match why.source {
+                        detect::CutSource::Silence => lang.t("silence + reprise", "silence + restart"),
+                        detect::CutSource::Harmony => lang.t("harmonie", "harmony"),
+                        detect::CutSource::Expected => lang.t("durée seule", "duration only"),
+                    });
+                    ui.monospace(format!("{:.0}", why.score));
+                    if cut.confident {
+                        ui.colored_label(p.muted, lang.t("sûre", "confident"));
+                    } else {
+                        ui.colored_label(p.warn, lang.t("⚠ à vérifier", "⚠ check"));
+                    }
+                    ui.end_row();
+                }
+            });
+            ui.label(
+                RichText::new(lang.t(
+                    "Sûre = force ≥ 14 et durée cohérente, ou encadrée par deux extraits Apple Music retrouvés.",
+                    "Confident = strength ≥ 14 and consistent length, or bracketed by two matched Apple Music previews.",
+                ))
+                .small()
+                .color(p.muted),
+            );
+        },
+    );
 }
