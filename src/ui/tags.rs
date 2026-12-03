@@ -723,7 +723,7 @@ impl Tags {
                     ui.colored_label(p.ok, format!("✓ {selected}/{} {}", self.rows.len(), lang.t("fichiers reconnus", "files matched")));
                 }
                 if !release.uri.is_empty() {
-                    ui.hyperlink_to(if release.from_musicbrainz { "MusicBrainz ↗" } else { "Discogs ↗" }, &release.uri);
+                    ui.hyperlink_to(if release.from_musicbrainz { "Données : MusicBrainz ↗" } else { "Données : Discogs ↗" }, &release.uri);
                 }
             });
         }

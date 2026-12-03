@@ -14,3 +14,19 @@ fn lien_discogs_sans_token() {
     println!("master : {} ({:?}), {} pistes", m.title, m.year, m.tracklist.len());
     assert!(!m.tracklist.is_empty());
 }
+
+/// Avec la clé de l'application : `build/paquets.sh` la fournit ; ici, lancer avec
+/// `set -a; . ~/.config/sillon-compilation/discogs.env; set +a` avant cargo test.
+#[test]
+#[ignore = "réseau"]
+fn discogs_avec_cle_application() {
+    if !sillon::discogs::has_app_key() {
+        eprintln!("pas de clé Discogs dans cette compilation : essai sauté");
+        return;
+    }
+    let found = sillon::discogs::search("nirvana nevermind", true).unwrap();
+    assert!(!found.is_empty());
+    let r = sillon::discogs::release(found[0].id).unwrap();
+    println!("Discogs : {} — {} pistes", r.title, r.tracklist.len());
+    assert!(!r.from_musicbrainz && !r.tracklist.is_empty());
+}

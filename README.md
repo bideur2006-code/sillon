@@ -149,6 +149,8 @@ Aucun compte n'est nécessaire : la recherche passe par **MusicBrainz**. Un lien
 
 *Facultatif :* depuis fin 2026, **Discogs refuse toute requête sans compte**. Pour lire Discogs directement, crée un compte gratuit, génère un **token personnel** (Paramètres → Développeurs) et colle-le dans **Réglages** (en haut à droite) : Sillon le vérifie et le garde. Ce token **n'expire pas** ; il ne change que si tu le régénères sur Discogs. La variable d'environnement `SILLON_DISCOGS_TOKEN` marche aussi.
 
+Les paquets des releases contiennent en plus la clé de l'**application Discogs « Sillon »** : la recherche Discogs y marche sans compte. Cette clé n'est **pas dans le code source** : `build/paquets.sh` la lit dans `~/.config/sillon-compilation/discogs.env` (`SILLON_DISCOGS_CLE=…`, `SILLON_DISCOGS_SECRET=…`) et l'intègre brouillée au programme. Une version compilée sans ce fichier passe par MusicBrainz. Les données d'albums viennent de Discogs ou de MusicBrainz, comme indiqué sur chaque fiche.
+
 ## Vie privée
 
 **L'audio reste sur ton ordinateur.** Sillon envoie seulement les recherches d'albums (pour un CD : son identifiant et la durée de ses pistes) et le téléchargement des pochettes aux services listés dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md). Les réglages (dossier de musique, langue, token Discogs éventuel) sont dans `~/.config/sillon/` (Linux) ou `%APPDATA%\sillon\` (Windows).

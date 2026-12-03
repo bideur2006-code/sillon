@@ -149,13 +149,33 @@ pub fn check_token(token: &str) -> Result<String, NetError> {
     http::json::<Identity>(&format!("{API}/oauth/identity"), Some(&auth)).map(|i| i.username)
 }
 
+// clé de l'application Discogs, ajoutée seulement aux paquets des releases (voir build.rs)
+include!(concat!(env!("OUT_DIR"), "/discogs_app.rs"));
+
+fn unscramble(data: &[u8]) -> String {
+    data.iter().enumerate().map(|(i, b)| char::from(b ^ (0xA5u8.wrapping_add((i as u8).wrapping_mul(31))))).collect()
+}
+
+/// En-tête d'identification : token personnel en priorité, sinon la clé de l'application.
+fn authorization() -> Option<String> {
+    if let Some(t) = token() {
+        return Some(format!("Discogs token={t}"));
+    }
+    APP.map(|(key, secret)| format!("Discogs key={}, secret={}", unscramble(key), unscramble(secret)))
+}
+
+/// Vrai si Discogs peut être interrogé (token personnel ou clé de l'application).
 pub fn has_token() -> bool {
-    token().is_some()
+    authorization().is_some()
+}
+
+/// Vrai si ce programme contient la clé de l'application Discogs.
+pub fn has_app_key() -> bool {
+    APP.is_some()
 }
 
 fn get<T: serde::de::DeserializeOwned>(path: &str) -> Result<T, NetError> {
-    let auth = token().map(|t| format!("Discogs token={t}"));
-    http::json(&format!("{API}{path}"), auth.as_deref())
+    http::json(&format!("{API}{path}"), authorization().as_deref())
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -286,4 +306,18 @@ pub fn join_artists(list: &[Artist]) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests_cle {
+    #[test]
+    fn cle_brouillee_relue() {
+        let scramble = |s: &str| -> Vec<u8> {
+            s.bytes().enumerate().map(|(i, b)| b ^ (0xA5u8.wrapping_add((i as u8).wrapping_mul(31)))).collect()
+        };
+        let long = "x".repeat(300);
+        for s in ["abcKEY123", "SecretAvecChiffres0987", long.as_str()] {
+            assert_eq!(super::unscramble(&scramble(s)), s);
+        }
+    }
 }

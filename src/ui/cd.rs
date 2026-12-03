@@ -570,7 +570,7 @@ impl Cd {
             self.disc_summary(ui, lang);
             if let Some(release) = &self.release {
                 if !release.uri.is_empty() {
-                    ui.hyperlink_to(if release.from_musicbrainz { "MusicBrainz ↗" } else { "Discogs ↗" }, &release.uri);
+                    ui.hyperlink_to(if release.from_musicbrainz { "Données : MusicBrainz ↗" } else { "Données : Discogs ↗" }, &release.uri);
                 }
             }
         });

@@ -38,8 +38,8 @@ pub struct Search {
 }
 
 fn search(query: &str, vinyl_only: bool) -> Result<Vec<Hit>, NetError> {
-    if discogs::has_token() {
-        return Ok(discogs::search(query, vinyl_only)?
+    if let Some(found) = discogs::has_token().then(|| discogs::search(query, vinyl_only).ok()).flatten() {
+        return Ok(found
             .into_iter()
             .map(|r| {
                 let formats = r.format.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
@@ -223,7 +223,10 @@ impl Search {
         if let Some(source) = open {
             self.error = None;
             self.opening = Some(Task::run(ui.ctx(), move || match source {
-                Source::Discogs(id) => discogs::release(id),
+                Source::Discogs(id) => match discogs::release(id) {
+                    Err(NetError::Auth) => musicbrainz::release_from_discogs_link(&discogs::Link::Release(id), vinyl_only),
+                    other => other,
+                },
                 Source::MusicBrainz(mbid) => musicbrainz::release_from_mb(&mbid, vinyl_only),
             }));
         }

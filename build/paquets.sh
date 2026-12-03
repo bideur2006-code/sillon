@@ -15,6 +15,16 @@ if command -v x86_64-w64-mingw32-gcc >/dev/null \
   WINDOWS=oui
 fi
 
+# Clé de l'application Discogs : gardée hors du dépôt, ajoutée seulement aux paquets.
+# Fichier facultatif contenant SILLON_DISCOGS_CLE=… et SILLON_DISCOGS_SECRET=…
+CLE_DISCOGS="${XDG_CONFIG_HOME:-$HOME/.config}/sillon-compilation/discogs.env"
+if [ -f "$CLE_DISCOGS" ]; then
+  set -a; . "$CLE_DISCOGS"; set +a
+  echo "Clé Discogs ajoutée aux paquets"
+else
+  echo "Pas de clé Discogs ($CLE_DISCOGS absent) : sans compte, Sillon passera par MusicBrainz"
+fi
+
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 cargo build --release --locked
 [ -z "$WINDOWS" ] || cargo build --release --locked --target x86_64-pc-windows-gnu

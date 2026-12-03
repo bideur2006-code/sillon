@@ -984,7 +984,7 @@ impl Cut {
                 let year = year.filter(|&y| y > 0).map(|y| format!(" ({y})")).unwrap_or_default();
                 ui.label(format!("{} — {}{year}", self.album.artist, self.album.album));
                 if !uri.is_empty() {
-                    ui.hyperlink_to(if from_mb { "MusicBrainz ↗" } else { "Discogs ↗" }, &uri);
+                    ui.hyperlink_to(if from_mb { "Données : MusicBrainz ↗" } else { "Données : Discogs ↗" }, &uri);
                 }
             });
         });

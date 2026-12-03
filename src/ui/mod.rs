@@ -206,6 +206,7 @@ impl App {
                     ui.colored_label(p.error, e);
                 }
                 None if self.settings.discogs_token.is_some() => theme::muted(ui, lang.t("Un token est enregistré.", "A token is saved.")),
+                None if sillon::discogs::has_app_key() => theme::muted(ui, lang.t("Aucun token : la clé Discogs intégrée à Sillon est utilisée.", "No token: the Discogs key built into Sillon is used.")),
                 None => theme::muted(ui, lang.t("Aucun token : MusicBrainz est utilisé.", "No token: MusicBrainz is used.")),
             }
         });
