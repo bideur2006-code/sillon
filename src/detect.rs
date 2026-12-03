@@ -362,23 +362,73 @@ pub fn boundary_candidates(env: &Envelope, bounds: Bounds, s: &DetectSettings, e
             if score[i] < 6.0 || !is_peak(&score, i, lo, hi, half) {
                 continue;
             }
-            // zone calme autour du minimum, puis coupe juste avant la reprise
-            let mut m = i - back;
-            for k in i - back..=i {
-                if fine[k] < fine[m] {
-                    m = k;
+            // zones calmes (à 3 dB du minimum) : la plus longue est le vrai blanc entre deux
+            // pistes ; les petits trous entre les premiers coups de la piste suivante ne
+            // comptent pas (sinon la coupe tombe après sa première note)
+            // zones calmes jusqu'à 3 s en arrière : le vrai blanc peut précéder les premiers coups
+            // brefs de la piste suivante (séparés de petits trous parfois plus calmes que le
+            // souffle du sillon). La plus longue l'emporte, si rien de long ne la sépare de i.
+            let start = i.saturating_sub(back + (3.0 / hop).round() as usize);
+            let floor = fine[i - back..=i].iter().copied().fold(f32::INFINITY, f32::min);
+            // « calme » : proche du minimum, ou franchement sous le niveau de la musique
+            let limit = (fine[start..=i].iter().copied().fold(f32::INFINITY, f32::min).max(floor - 12.0) + 6.0)
+                .max(local[i] - 30.0);
+            let zone_at = |k: usize| {
+                let (mut za, mut zb) = (k, k);
+                while za > 0 && ((k - za) as f64) < reach && fine[za - 1] <= limit {
+                    za -= 1;
+                }
+                while zb < n - 1 && ((zb - k) as f64) < reach && fine[zb + 1] <= limit {
+                    zb += 1;
+                }
+                (za, zb)
+            };
+            let max_burst = (0.6 / hop).round() as usize;
+            let mut zones: Vec<(usize, usize)> = Vec::new();
+            let mut k = start;
+            while k <= i {
+                if fine[k] <= limit {
+                    let z = zone_at(k);
+                    zones.push(z);
+                    k = z.1 + 1;
+                } else {
+                    k += 1;
                 }
             }
-            let (mut a, mut b) = (m, m);
-            let limit = fine[m] + 3.0;
-            while a > 0 && ((m - a) as f64) < reach && fine[a - 1] <= limit {
-                a -= 1;
+            // la zone la plus proche de i qui contient le minimum local
+            let near_i = zones.iter().copied().rev().find(|z| z.1 + back >= i).unwrap_or((i, i));
+            let (mut a, mut b) = near_i;
+            for &(za, zb) in &zones {
+                if zb - za <= b - a || zb >= near_i.0 {
+                    continue;
+                }
+                // entre cette zone et celle de i : seulement des coups brefs
+                let mut run = 0;
+                let mut ok = true;
+                for &v in &fine[zb + 1..near_i.0] {
+                    run = if v > limit { run + 1 } else { 0 };
+                    if run > max_burst {
+                        ok = false;
+                        break;
+                    }
+                }
+                if ok {
+                    (a, b) = (za, zb);
+                }
             }
-            while b < n - 1 && ((b - m) as f64) < reach && fine[b + 1] <= limit {
+            let m = (a..=b).min_by(|&x, &y| fine[x].total_cmp(&fine[y])).unwrap_or(a);
+            // le souffle du blanc varie de quelques dB : le blanc dure tant qu'on reste bien
+            // en dessous de la musique
+            let still_quiet = (floor + 8.0).min(local[m] - 15.0).max(limit);
+            while b < n - 1 && fine[b + 1] <= still_quiet {
                 b += 1;
             }
             let mut onset = (b + 1) as f64 * hop;
-            let mut total = f64::from(score[i]);
+            // un blanc très court (moins d'un tiers de seconde) ressemble au trou entre deux
+            // coups de batterie : il compte beaucoup moins qu'un vrai blanc
+            let quiet = (b - a + 1) as f64 * hop;
+            let short = ((quiet - 0.08) / 0.32).clamp(0.3, 1.0);
+            let mut total = f64::from(score[i]) * short;
             if let Some((pcm, sr)) = extra.pcm {
                 onset = refine_onset(pcm, sr, onset);
                 // le calme est-il le souffle du sillon vide ? Seulement s'il est vraiment calme :
@@ -404,6 +454,53 @@ pub fn boundary_candidates(env: &Envelope, bounds: Bounds, s: &DetectSettings, e
             // jamais après le début de la piste suivante : on ne mange pas la première note
             let time = (onset - s.pre_roll).max(a as f64 * hop).min(onset - 0.02);
             out.push(Candidate { time, score: total, harmonic: false });
+        }
+    }
+    // fin nette suivie d'un début très doux (la piste suivante commence en sourdine) :
+    // pas de reprise juste après le calme, mais le niveau reste nettement plus bas
+    {
+        let k2 = (2.0 / hop).round() as usize;
+        let lo2 = lo.max(k2);
+        let hi2 = (n as i64 - k2 as i64 - 1).min(((bounds.end - 8.0) / hop).round() as i64);
+        if hi2 > lo2 as i64 {
+            let hi2 = hi2 as usize;
+            let mut prefix = vec![0f64; n + 1];
+            for (j, &v) in fine.iter().enumerate() {
+                prefix[j + 1] = prefix[j] + f64::from(v);
+            }
+            let mean = |a: usize, b: usize| (prefix[b] - prefix[a]) / (b - a) as f64;
+            let mut drop = vec![0f32; n];
+            for i in lo2..=hi2 {
+                drop[i] = (mean(i - k2, i) - mean(i, i + k2)) as f32;
+            }
+            let half = (3.0 / hop).round() as usize;
+            let k03 = (0.3 / hop).round() as usize;
+            for i in lo2..=hi2 {
+                if f64::from(drop[i]) < 10.0 || !is_peak(&drop, i, lo2, hi2, half) {
+                    continue;
+                }
+                // niveau du morceau qui finit : sa moyenne sur 10 s (les trous entre les coups
+                // de batterie font baisser la moyenne des 2 dernières secondes)
+                let before = mean(i - k2, i).max(f64::from(local[i - k2]));
+                let d = before - mean(i, i + k2);
+                if d < 14.0 {
+                    continue;
+                }
+                // le calme qui suit doit durer : aucun retour au niveau d'avant
+                let loudest_after = fine[i + k03..i + k2].iter().copied().fold(f32::NEG_INFINITY, f32::max);
+                if f64::from(loudest_after) > before - 6.0 {
+                    continue;
+                }
+                // la coupe suit le dernier moment fort
+                let last_loud = (i.saturating_sub(k2)..i + k2).rev().find(|&k| f64::from(fine[k]) >= before - 6.0);
+                let Some(last_loud) = last_loud else { continue };
+                let time = (last_loud + 1) as f64 * hop + 0.05;
+                if out.iter().any(|c| (c.time - time).abs() < 1.5) {
+                    continue;
+                }
+                out.push(Candidate { time, score: ((d - 8.0) * 1.5).min(20.0), harmonic: false });
+            }
+            out.sort_by(|x, y| x.time.total_cmp(&y.time));
         }
     }
     // enchaînements sans silence : changements d'harmonie marqués

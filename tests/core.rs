@@ -557,3 +557,41 @@ fn pas_de_blanc_de_fin_sans_bruit() {
     let d = run(&base_parts(), &[Some(42.0), Some(69.0), Some(37.0)]);
     assert!(d.bounds.runout.is_none());
 }
+
+/// Morceau rythmé : coups de 0,3 s séparés de trous presque silencieux de 0,15 s.
+fn beats(d: f64, freqs: [f64; 3]) -> Part {
+    part(d, move |t, _| if t % 0.45 < 0.3 { chord(freqs, 0.12, 0.003, t) } else { 0.002 * rnd() })
+}
+
+#[test]
+fn trous_de_batterie_ne_sont_pas_des_blancs() {
+    // la piste suivante commence par des coups brefs séparés de grands trous
+    let x = build(&mut [
+        hiss(2.0, 0.002),
+        beats(40.0, [220.0, 277.0, 330.0]),
+        hiss(1.0, 0.002),
+        // deux secondes de coups secs, puis le morceau
+        part(40.0, |t, _| if t > 2.0 || t % 0.45 < 0.12 { chord([196.0, 247.0, 294.0], 0.15, 0.003, t) } else { 0.001 * rnd() }),
+        hiss(3.0, 0.002),
+    ]);
+    let env = compute_envelope(&x, SR);
+    let extra = DetectExtra { pcm: Some((&x, SR)), ..Default::default() };
+    let d = detect(&env, &[Some(40.0), Some(40.0)], &DetectSettings::default(), &[], &extra);
+    // dans le blanc (42 → 43 s), jamais après le premier coup de la piste suivante
+    assert!(d.cuts[0].time > 41.9 && d.cuts[0].time < 43.0, "{}", d.cuts[0].time);
+}
+
+#[test]
+fn piste_suivante_qui_commence_en_sourdine() {
+    // fin nette, puis un début très doux qui monte lentement : pas de « reprise »
+    let x = build(&mut [
+        hiss(2.0, 0.002),
+        beats(40.0, [220.0, 277.0, 330.0]),
+        part(46.0, |t, _| chord([262.0, 330.0, 392.0], 0.12, 0.002, t) * (0.02 + 0.98 * ((t - 8.0) / 8.0).clamp(0.0, 1.0))),
+        hiss(3.0, 0.002),
+    ]);
+    let env = compute_envelope(&x, SR);
+    let extra = DetectExtra { pcm: Some((&x, SR)), ..Default::default() };
+    let d = detect(&env, &[Some(40.0), Some(46.0)], &DetectSettings::default(), &[], &extra);
+    near(d.cuts[0].time, 42.0, 0.6);
+}
