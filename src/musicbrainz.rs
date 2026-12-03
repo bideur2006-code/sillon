@@ -435,3 +435,47 @@ pub fn disc_lookup(disc_id: &str, toc: &str, track_count: usize) -> Result<Vec<D
     out.sort_by_key(|m| !m.exact);
     Ok(out)
 }
+
+/// Sans token Discogs : un lien Discogs est converti en fiche MusicBrainz grâce aux liens
+/// que MusicBrainz enregistre vers Discogs.
+pub fn release_from_discogs_link(link: &discogs::Link, vinyl_only: bool) -> Result<Release, NetError> {
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Target {
+        id: String,
+    }
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct UrlRelation {
+        release: Option<Target>,
+        release_group: Option<Target>,
+    }
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct UrlEntity {
+        relations: Vec<UrlRelation>,
+    }
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Releases {
+        releases: Vec<MbRelease>,
+    }
+    let (url, inc) = match link {
+        discogs::Link::Release(id) => (format!("https://www.discogs.com/release/{id}"), "release-rels"),
+        discogs::Link::Master(id) => (format!("https://www.discogs.com/master/{id}"), "release-group-rels"),
+    };
+    let entity: UrlEntity = get(&format!("/url?resource={}&inc={inc}&fmt=json", http::encode(&url)))?;
+    if let Some(r) = entity.relations.iter().find_map(|r| r.release.as_ref()) {
+        return Ok(lookup(&r.id, vinyl_only)?.release);
+    }
+    let group = entity.relations.iter().find_map(|r| r.release_group.as_ref()).ok_or(NetError::NotFound)?;
+    // un « master » : une édition du groupe, vinyle de préférence
+    let page: Releases = get(&format!("/release?release-group={}&inc=media&limit=100&fmt=json", http::encode(&group.id)))?;
+    let chosen = page
+        .releases
+        .iter()
+        .find(|x| !vinyl_only || x.media.iter().any(is_vinyl))
+        .or(page.releases.first())
+        .ok_or(NetError::NotFound)?;
+    Ok(lookup(&chosen.id, vinyl_only)?.release)
+}

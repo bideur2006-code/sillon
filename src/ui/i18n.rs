@@ -30,11 +30,11 @@ impl Lang {
         match (self, e) {
             (Lang::Fr, E::RateLimit) => "Le service limite les requêtes : réessaie dans une minute.",
             (Lang::Fr, E::NotFound) => "Fiche introuvable.",
-            (Lang::Fr, E::Auth) => "Accès refusé : vérifie le token Discogs.",
+            (Lang::Fr, E::Auth) => "Discogs refuse l’accès sans token valide : ajoute ton token dans Réglages (en haut à droite) (compte Discogs gratuit).",
             (Lang::Fr, E::Network) => "Impossible de joindre le service. Vérifie la connexion.",
             (Lang::En, E::RateLimit) => "Rate limit reached: try again in a minute.",
             (Lang::En, E::NotFound) => "Release not found.",
-            (Lang::En, E::Auth) => "Access denied: check the Discogs token.",
+            (Lang::En, E::Auth) => "Discogs refuses access without a valid token: add yours in Settings (top right) (free Discogs account).",
             (Lang::En, E::Network) => "Could not reach the service. Check your connection.",
         }
     }

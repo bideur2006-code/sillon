@@ -17,6 +17,9 @@ pub struct Settings {
     /// format choisi pour la copie de CD
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cd_format: Option<String>,
+    /// token personnel Discogs (il n'expire pas tant qu'il n'est pas régénéré sur Discogs)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub discogs_token: Option<String>,
     /// dernier lecteur de CD utilisé
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cd_drive: Option<String>,

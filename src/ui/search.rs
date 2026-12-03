@@ -91,9 +91,20 @@ impl Search {
         if let Some(mbid) = musicbrainz::parse_url(&input) {
             self.opening = Some(Task::run(ctx, move || musicbrainz::release_from_mb(&mbid, vinyl_only)));
         } else if let Some(link) = discogs::parse_url(&input) {
-            self.opening = Some(Task::run(ctx, move || match link {
-                discogs::Link::Release(id) => discogs::release(id),
-                discogs::Link::Master(id) => discogs::release_from_master(id),
+            self.opening = Some(Task::run(ctx, move || {
+                let direct = if discogs::has_token() {
+                    match &link {
+                        discogs::Link::Release(id) => discogs::release(*id),
+                        discogs::Link::Master(id) => discogs::release_from_master(*id),
+                    }
+                } else {
+                    Err(NetError::Auth)
+                };
+                // sans token (ou token refusé) : la même fiche, lue sur MusicBrainz
+                match direct {
+                    Err(NetError::Auth) => musicbrainz::release_from_discogs_link(&link, vinyl_only),
+                    other => other,
+                }
             }));
         } else {
             self.error = Some(lang.t("Adresse Discogs ou MusicBrainz non reconnue.", "Unrecognised Discogs or MusicBrainz link.").to_owned());

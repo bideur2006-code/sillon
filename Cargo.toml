@@ -1,6 +1,6 @@
 [package]
 name = "sillon"
-version = "2.2.0"
+version = "2.2.1"
 edition = "2021"
 license = "MIT"
 description = "Découpe un vinyle en pistes nommées et remet les bonnes métadonnées dans les fichiers audio."

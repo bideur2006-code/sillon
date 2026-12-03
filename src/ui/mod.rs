@@ -34,6 +34,10 @@ pub struct App {
     cd: cd::Cd,
     /// essais : SILLON_CAPTURE=fichier.png enregistre la fenêtre après SILLON_CAPTURE_DELAI s puis quitte
     capture: Option<(std::time::Instant, PathBuf)>,
+    settings_open: bool,
+    token_input: String,
+    token_check: Option<task::Task<Result<String, sillon::http::NetError>>>,
+    token_status: Option<Result<String, String>>,
 }
 
 /// Ouvre un dossier dans l'explorateur de fichiers du système.
@@ -50,6 +54,7 @@ impl App {
     pub fn new(cc: &eframe::CreationContext, tool: Tool, paths: Vec<PathBuf>) -> Self {
         theme::install(&cc.egui_ctx);
         let settings = settings::Settings::load();
+        sillon::discogs::set_token(settings.discogs_token.as_deref());
         let lang = match settings.lang.as_deref() {
             Some("fr") => Lang::Fr,
             Some("en") => Lang::En,
@@ -66,6 +71,10 @@ impl App {
             cut: Default::default(),
             tags: Default::default(),
             cd: Default::default(),
+            settings_open: false,
+            token_input: String::new(),
+            token_check: None,
+            token_status: None,
             capture: std::env::var_os("SILLON_CAPTURE").map(|p| (std::time::Instant::now(), PathBuf::from(p))),
         };
         if !paths.is_empty() {
@@ -98,6 +107,11 @@ impl App {
                 theme::muted(ui, tagline);
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.selectable_label(self.settings_open, self.lang.t("Réglages", "Settings")).clicked() {
+                    self.settings_open = !self.settings_open;
+                    self.token_input = self.settings.discogs_token.clone().unwrap_or_default();
+                    self.token_status = None;
+                }
                 for (lang, code) in [(Lang::En, "en"), (Lang::Fr, "fr")] {
                     if ui.selectable_label(self.lang == lang, code.to_uppercase()).clicked() {
                         self.lang = lang;
@@ -130,6 +144,72 @@ impl App {
             }
         });
         ui.add_space(6.0);
+    }
+}
+
+impl App {
+    /// Fenêtre « Réglages » : token Discogs.
+    fn settings_window(&mut self, ctx: &egui::Context) {
+        if let Some(result) = task::take(&mut self.token_check) {
+            match result {
+                Ok(user) => {
+                    let token = self.token_input.trim().to_owned();
+                    sillon::discogs::set_token(Some(&token));
+                    self.settings.discogs_token = Some(token);
+                    self.settings.save();
+                    self.token_status = Some(Ok(user));
+                }
+                Err(e) => self.token_status = Some(Err(self.lang.net_error(e).to_owned())),
+            }
+        }
+        if !self.settings_open {
+            return;
+        }
+        let lang = self.lang;
+        let mut open = true;
+        egui::Window::new(lang.t("Réglages", "Settings")).open(&mut open).collapsible(false).resizable(false).default_width(460.0).anchor(egui::Align2::CENTER_TOP, [0.0, 90.0]).show(ctx, |ui| {
+            let p = theme::palette(ui);
+            ui.strong(lang.t("Token Discogs (facultatif)", "Discogs token (optional)"));
+            ui.label(lang.t(
+                "Discogs n’accepte plus les recherches sans compte. Sans token, Sillon passe par MusicBrainz (les liens Discogs aussi). Avec un token, il lit Discogs directement.",
+                "Discogs no longer accepts requests without an account. Without a token, Sillon goes through MusicBrainz (Discogs links too). With a token, it reads Discogs directly.",
+            ));
+            theme::muted(ui, lang.t(
+                "Compte gratuit, puis Paramètres → Développeurs → « Générer un nouveau token ». Ce token n’expire pas : il ne change que si tu le régénères. Il reste sur ton ordinateur.",
+                "Free account, then Settings → Developers → “Generate new token”. This token never expires: it only changes if you regenerate it. It stays on your computer.",
+            ));
+            ui.hyperlink_to(lang.t("Ouvrir la page des tokens Discogs ↗", "Open the Discogs token page ↗"), "https://www.discogs.com/settings/developers");
+            ui.add(egui::TextEdit::singleline(&mut self.token_input).password(true).hint_text("token").desired_width(f32::INFINITY));
+            ui.horizontal(|ui| {
+                let busy = self.token_check.is_some();
+                if ui.add_enabled(!busy && !self.token_input.trim().is_empty(), theme::primary(p, lang.t("Vérifier et enregistrer", "Check and save"))).clicked() {
+                    let token = self.token_input.clone();
+                    self.token_status = None;
+                    self.token_check = Some(task::Task::run(ctx, move || sillon::discogs::check_token(&token)));
+                }
+                if self.settings.discogs_token.is_some() && ui.button(lang.t("Retirer", "Remove")).clicked() {
+                    self.settings.discogs_token = None;
+                    self.settings.save();
+                    sillon::discogs::set_token(None);
+                    self.token_input.clear();
+                    self.token_status = None;
+                }
+                if busy {
+                    ui.spinner();
+                }
+            });
+            match &self.token_status {
+                Some(Ok(user)) => {
+                    ui.colored_label(p.ok, format!("✓ {} {user}", lang.t("Token valide, enregistré. Compte :", "Valid token, saved. Account:")));
+                }
+                Some(Err(e)) => {
+                    ui.colored_label(p.error, e);
+                }
+                None if self.settings.discogs_token.is_some() => theme::muted(ui, lang.t("Un token est enregistré.", "A token is saved.")),
+                None => theme::muted(ui, lang.t("Aucun token : MusicBrainz est utilisé.", "No token: MusicBrainz is used.")),
+            }
+        });
+        self.settings_open = open;
     }
 }
 
@@ -170,6 +250,7 @@ impl eframe::App for App {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.settings_window(ui.ctx());
         egui::CentralPanel::default_margins().show(ui, |ui| {
             egui::ScrollArea::vertical().auto_shrink(false).id_salt(self.tool as u8).show(ui, |ui| {
                 let width = ui.available_width().min(900.0);

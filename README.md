@@ -145,12 +145,13 @@ sillon --cd                       # copie de CD
 
 ## Recherche des albums
 
-Aucun compte n'est nécessaire : la recherche passe par **MusicBrainz**, puis charge la fiche **Discogs** liée quand elle existe.
-*Facultatif :* la variable d'environnement `SILLON_DISCOGS_TOKEN` (token personnel Discogs) active la recherche Discogs directe.
+Aucun compte n'est nécessaire : la recherche passe par **MusicBrainz**. Un lien Discogs collé est lui aussi relu sur MusicBrainz (grâce aux liens que MusicBrainz garde vers Discogs).
+
+*Facultatif :* depuis fin 2026, **Discogs refuse toute requête sans compte**. Pour lire Discogs directement, crée un compte gratuit, génère un **token personnel** (Paramètres → Développeurs) et colle-le dans **Réglages** (en haut à droite) : Sillon le vérifie et le garde. Ce token **n'expire pas** ; il ne change que si tu le régénères sur Discogs. La variable d'environnement `SILLON_DISCOGS_TOKEN` marche aussi.
 
 ## Vie privée
 
-**L'audio reste sur ton ordinateur.** Sillon envoie seulement les recherches d'albums (pour un CD : son identifiant et la durée de ses pistes) et le téléchargement des pochettes aux services listés dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md). Les réglages (dossier de musique, langue) sont dans `~/.config/sillon/` (Linux) ou `%APPDATA%\sillon\` (Windows).
+**L'audio reste sur ton ordinateur.** Sillon envoie seulement les recherches d'albums (pour un CD : son identifiant et la durée de ses pistes) et le téléchargement des pochettes aux services listés dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md). Les réglages (dossier de musique, langue, token Discogs éventuel) sont dans `~/.config/sillon/` (Linux) ou `%APPDATA%\sillon\` (Windows).
 
 ## Compiler
 

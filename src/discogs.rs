@@ -121,9 +121,32 @@ pub struct Release {
     pub mb_tracks: Vec<RawTrack>,
 }
 
-/// Token personnel facultatif, lu dans la variable d'environnement SILLON_DISCOGS_TOKEN.
+static SAVED_TOKEN: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+
+/// Token personnel enregistré dans les réglages (vide : aucun).
+pub fn set_token(token: Option<&str>) {
+    let value = token.map(|t| t.trim().to_owned()).filter(|t| !t.is_empty());
+    *SAVED_TOKEN.write().unwrap_or_else(|e| e.into_inner()) = value;
+}
+
+/// Token personnel facultatif : variable d'environnement SILLON_DISCOGS_TOKEN, sinon réglages.
+/// Depuis fin 2026, l'API Discogs refuse toute requête sans token.
 fn token() -> Option<String> {
-    std::env::var("SILLON_DISCOGS_TOKEN").ok().map(|t| t.trim().to_owned()).filter(|t| !t.is_empty())
+    std::env::var("SILLON_DISCOGS_TOKEN")
+        .ok()
+        .map(|t| t.trim().to_owned())
+        .filter(|t| !t.is_empty())
+        .or_else(|| SAVED_TOKEN.read().unwrap_or_else(|e| e.into_inner()).clone())
+}
+
+/// Vérifie un token : renvoie le nom du compte Discogs.
+pub fn check_token(token: &str) -> Result<String, NetError> {
+    #[derive(Deserialize)]
+    struct Identity {
+        username: String,
+    }
+    let auth = format!("Discogs token={}", token.trim());
+    http::json::<Identity>(&format!("{API}/oauth/identity"), Some(&auth)).map(|i| i.username)
 }
 
 pub fn has_token() -> bool {
