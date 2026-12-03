@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sillon — découpe tes vinyles et range les tags de ta musique</title>
-<meta name="description" content="Application libre pour Linux et Windows : découpe l'enregistrement d'un vinyle en pistes nommées et remet les bonnes métadonnées dans tes fichiers audio.">
+<title>Sillon — découpe tes vinyles, copie tes CD et range les tags de ta musique</title>
+<meta name="description" content="Application libre pour Linux et Windows : découpe l'enregistrement d'un vinyle en pistes nommées, copie tes CD en MP3 ou FLAC et remet les bonnes métadonnées dans tes fichiers audio.">
 <meta name="theme-color" content="#ff7a2e">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -16,7 +16,7 @@
 <meta property="og:site_name" content="Sillon">
 <meta property="og:url" content="https://sillon.bideur.fr/">
 <meta property="og:title" content="Sillon — du vinyle aux pistes bien rangées">
-<meta property="og:description" content="Découpe tes vinyles en pistes nommées et range les tags. · Split vinyl rips into named tracks and fix tags. Linux &amp; Windows, MIT.">
+<meta property="og:description" content="Découpe tes vinyles, copie tes CD et range les tags. · Split vinyl rips, rip CDs and fix tags. Linux &amp; Windows, MIT.">
 <meta property="og:image" content="https://sillon.bideur.fr/apercu.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -70,6 +70,7 @@ h2{font-size:clamp(1.6rem,3.5vw,2.2rem);letter-spacing:-.02em;line-height:1.2;ma
 .mode h3{font-size:1.4rem;margin-bottom:12px}
 .mode ol,.mode ul{padding-left:1.2em;color:var(--doux)}.mode li{margin-bottom:9px}.mode li::marker{color:var(--orange)}
 .mode b{color:var(--creme);font-weight:600}
+.nouveau{font-size:.72rem;font-weight:700;vertical-align:middle;background:var(--orange);color:#1b1006;border-radius:6px;padding:2px 7px;letter-spacing:.04em;text-transform:uppercase}
 img{max-width:100%;height:auto;display:block}
 .mode img{border:1px solid var(--trait);border-radius:12px;box-shadow:0 20px 50px #0007}
 
@@ -113,7 +114,7 @@ html[lang=en] .disque::after{content:"SILLON · SIDE A"}
   <header>
     <div>
       <h1><span class="fr">Du vinyle aux pistes <em>bien rangées</em>.</span><span class="en" lang="en">From vinyl to <em>neatly filed</em> tracks.</span></h1>
-      <p class="chapo"><span class="fr">Sillon découpe l’enregistrement d’une face en morceaux nommés, et remet les bonnes métadonnées dans tes fichiers audio. Une application libre pour Linux et Windows.</span><span class="en" lang="en">Sillon splits the recording of a record side into named songs, and puts the right metadata back into your audio files. A free and open-source app for Linux and Windows.</span></p>
+      <p class="chapo"><span class="fr">Sillon découpe l’enregistrement d’une face en morceaux nommés, copie tes CD en MP3 ou FLAC, et remet les bonnes métadonnées dans tes fichiers audio. Une application libre pour Linux et Windows.</span><span class="en" lang="en">Sillon splits the recording of a record side into named songs, rips your CDs to MP3 or FLAC, and puts the right metadata back into your audio files. A free and open-source app for Linux and Windows.</span></p>
       <div class="boutons">
         <!-- page.js n'affiche que le ou les boutons du système du visiteur. -->
         <a class="bouton plein" data-os="autre" href="#telecharger"><span class="fr">Télécharger Sillon</span><span class="en" lang="en">Download Sillon</span></a>
@@ -137,8 +138,8 @@ html[lang=en] .disque::after{content:"SILLON · SIDE A"}
   <p class="legende"><span class="fr">Un seul enregistrement en entrée, des fichiers nommés en sortie.</span><span class="en" lang="en">One recording goes in, named files come out.</span></p>
 
   <section id="fonctions">
-    <h2><span class="fr">Deux outils dans une seule fenêtre</span><span class="en" lang="en">Two tools in one window</span></h2>
-    <p class="intro"><span class="fr">Les captures ci-dessous ont été faites avec des fichiers audio fabriqués pour les essais.</span><span class="en" lang="en">The screenshots below show the French interface (English is available in the app), using audio files generated for testing.</span></p>
+    <h2><span class="fr">Trois outils dans une seule fenêtre</span><span class="en" lang="en">Three tools in one window</span></h2>
+    <p class="intro"><span class="fr">Les captures ci-dessous ont été faites avec des fichiers audio fabriqués pour les essais et un lecteur de CD simulé.</span><span class="en" lang="en">The screenshots below show the French interface (English is available in the app), using audio files generated for testing and a simulated CD drive.</span></p>
 
     <div class="mode">
       <div>
@@ -156,6 +157,20 @@ html[lang=en] .disque::after{content:"SILLON · SIDE A"}
 
     <div class="mode inverse">
       <div>
+        <h3><span class="fr">Copier un CD</span><span class="en" lang="en">Rip a CD</span> <span class="nouveau"><span class="fr">nouveau</span><span class="en" lang="en">new</span></span></h3>
+        <ol>
+          <li><span class="fr"><b>Mets ton CD</b> dans le lecteur, interne ou USB, et clique sur « Lire le CD ».</span><span class="en" lang="en"><b>Insert your CD</b> in the drive, internal or USB, and click “Read the CD”.</span></li>
+          <li><span class="fr"><b>Il est reconnu sur MusicBrainz</b> grâce à son identifiant de disque : titres, artistes, année, pochette, ISRC.</span><span class="en" lang="en"><b>It is recognised on MusicBrainz</b> from its disc ID: titles, artists, year, cover art, ISRC.</span></li>
+          <li><span class="fr"><b>Vérifie</b> et corrige si besoin, décoche les pistes à ne pas copier.</span><span class="en" lang="en"><b>Check</b> and fix if needed, untick the tracks you don’t want.</span></li>
+          <li><span class="fr"><b>Choisis le format</b> : MP3 320 kb/s, MP3 VBR V0 ou FLAC sans perte.</span><span class="en" lang="en"><b>Pick the format</b>: MP3 320 kbps, MP3 VBR V0 or lossless FLAC.</span></li>
+          <li><span class="fr"><b>Les pistes sont rangées</b> dans ta bibliothèque, taguées, avec la pochette. Une rayure est relue, et signalée si elle reste illisible.</span><span class="en" lang="en"><b>Tracks are filed</b> in your library, tagged, with the cover. A scratch is re-read, and flagged if it stays unreadable.</span></li>
+        </ol>
+      </div>
+      <img src="/capture-cd.png" width="1000" height="860" loading="lazy" alt="Copie de CD : le disque reconnu sur MusicBrainz, avec l’album, l’année et la liste des pistes à vérifier">
+    </div>
+
+    <div class="mode">
+      <div>
         <h3><span class="fr">Taguer des fichiers</span><span class="en" lang="en">Tag your files</span></h3>
         <ul>
           <li><span class="fr">Choisis <b>des fichiers ou un dossier</b>, sous-dossiers compris.</span><span class="en" lang="en">Choose <b>files or a folder</b>, subfolders included.</span></li>
@@ -170,7 +185,7 @@ html[lang=en] .disque::after{content:"SILLON · SIDE A"}
 
     <div class="grille">
       <div class="carte"><h3><span class="fr">Légère et rapide</span><span class="en" lang="en">Light and fast</span></h3><p><span class="fr">Un programme natif écrit en Rust, des paquets de 7 à 14 Mo. L’analyse d’un enregistrement de 14 minutes a pris environ 0,3 s sur un processeur à 16 fils.</span><span class="en" lang="en">A native program written in Rust, with 7 to 14 MB packages. Analysing a 14-minute recording took about 0.3 s on a 16-thread processor.</span></p></div>
-      <div class="carte"><h3><span class="fr">L’audio reste chez toi</span><span class="en" lang="en">Your audio stays home</span></h3><p><span class="fr">Aucun compte requis. Seules les recherches d’albums, les pochettes et les extraits de comparaison passent par Internet.</span><span class="en" lang="en">No account needed. Only album searches, cover art and comparison previews go over the Internet.</span></p></div>
+      <div class="carte"><h3><span class="fr">L’audio reste chez toi</span><span class="en" lang="en">Your audio stays home</span></h3><p><span class="fr">Aucun compte requis. Seules les recherches d’albums (pour un CD : son identifiant), les pochettes et les extraits de comparaison passent par Internet.</span><span class="en" lang="en">No account needed. Only album searches (for a CD: its disc ID), cover art and comparison previews go over the Internet.</span></p></div>
       <div class="carte"><h3><span class="fr">Libre</span><span class="en" lang="en">Open source</span></h3><p><span class="fr">Licence MIT : chacun peut utiliser, modifier et partager le code. Interface en français et en anglais.</span><span class="en" lang="en">MIT licence: anyone can use, change and share the code. Interface in French and English.</span></p></div>
     </div>
   </section>

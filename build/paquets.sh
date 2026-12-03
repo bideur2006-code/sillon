@@ -34,8 +34,8 @@ mkdir -p "$D/usr/share/applications"
 cat > "$D/usr/share/applications/sillon.desktop" <<DESK
 [Desktop Entry]
 Name=Sillon
-Comment=Découpe de vinyles et tags audio
-Keywords=vinyle;vinyl;platine;mp3;découpe;tags;flac;
+Comment=Découpe de vinyles, copie de CD et tags audio
+Keywords=vinyle;vinyl;platine;mp3;découpe;tags;flac;cd;rip;
 Exec=sillon %F
 Icon=sillon
 Terminal=false
@@ -58,7 +58,8 @@ Section: sound
 Priority: optional
 Homepage: https://github.com/bideur2006-code/sillon
 Description: Découpe de vinyles et métadonnées audio
- Découpe l'enregistrement MP3 d'un vinyle en pistes nommées et remet les bonnes
+ Découpe l'enregistrement MP3 d'un vinyle en pistes nommées, copie les CD audio
+ en MP3 ou FLAC et remet les bonnes
  métadonnées dans les fichiers audio. Réalisé en vibe coding avec Claude Code.
 CONTROL
 tarball() { tar --owner=0 --group=0 --numeric-owner --sort=name -C "$1" -cJf "$2" .; }
@@ -83,7 +84,8 @@ Requires:       alsa-lib, libxkbcommon, libxkbcommon-x11, libglvnd-egl, libglvnd
 Recommends:     xdg-desktop-portal
 
 %description
-Découpe l'enregistrement MP3 d'un vinyle en pistes nommées et remet les bonnes
+Découpe l'enregistrement MP3 d'un vinyle en pistes nommées, copie les CD audio
+en MP3 ou FLAC et remet les bonnes
 métadonnées dans les fichiers audio. Réalisé en vibe coding avec Claude Code.
 
 %install

@@ -8,8 +8,9 @@ use std::path::PathBuf;
 
 const HELP: &str = "Sillon — découpe de vinyles et métadonnées audio
 
-Utilisation : sillon [--tags] [fichiers ou dossiers…]
+Utilisation : sillon [--tags | --cd] [fichiers ou dossiers…]
   --tags      ouvre le mode Tags
+  --cd        ouvre la copie de CD
   --version   affiche la version";
 
 fn main() -> eframe::Result {
@@ -18,6 +19,7 @@ fn main() -> eframe::Result {
     for argument in std::env::args_os().skip(1) {
         match argument.to_str() {
             Some("--tags") => tool = ui::Tool::Tags,
+            Some("--cd") => tool = ui::Tool::Cd,
             Some("--version" | "-V") => {
                 println!("Sillon {}", env!("CARGO_PKG_VERSION"));
                 return Ok(());

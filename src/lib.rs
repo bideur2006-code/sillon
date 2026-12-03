@@ -1,6 +1,7 @@
 //! Sillon : découpe de vinyles et métadonnées audio.
 
 pub mod audio;
+pub mod cd;
 pub mod cover;
 pub mod detect;
 pub mod discogs;

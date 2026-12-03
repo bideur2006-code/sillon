@@ -59,8 +59,15 @@ struct MbTrack {
 #[serde(default, rename_all = "kebab-case")]
 struct Medium {
     format: Option<String>,
+    discs: Option<Vec<DiscRef>>,
     track_count: Option<u32>,
     tracks: Option<Vec<MbTrack>>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct DiscRef {
+    id: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -364,4 +371,67 @@ pub fn parse_url(input: &str) -> Option<String> {
     let at = lower.find("musicbrainz.org/release/")? + "musicbrainz.org/release/".len();
     let id = lower.get(at..at + 36)?;
     id.chars().all(|c| c.is_ascii_hexdigit() || c == '-').then(|| id.to_owned())
+}
+
+/// Fiche trouvée pour un CD : `disc` est le numéro du disque dans la fiche (1, 2…).
+#[derive(Debug, Clone)]
+pub struct DiscMatch {
+    pub release: Release,
+    pub disc: u32,
+    pub disc_total: u32,
+    /// vrai : l'identifiant du disque est enregistré sur la fiche (pas seulement la durée)
+    pub exact: bool,
+    pub hit: Hit,
+}
+
+/// Fiches d'un CD d'après son identifiant ; sinon recherche approchée par durées des pistes.
+pub fn disc_lookup(disc_id: &str, toc: &str, track_count: usize) -> Result<Vec<DiscMatch>, NetError> {
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Page {
+        releases: Vec<MbRelease>,
+    }
+    let page: Page = match get(&format!(
+        "/discid/{}?toc={}&inc=artist-credits+recordings+labels+release-groups+isrcs+genres&fmt=json",
+        http::encode(disc_id),
+        toc
+    )) {
+        Err(NetError::NotFound) => Page::default(),
+        other => other?,
+    };
+    let mut out: Vec<DiscMatch> = page
+        .releases
+        .into_iter()
+        .filter_map(|x| {
+            let exact = x.media.iter().position(|m| m.discs.iter().flatten().any(|d| d.id == disc_id));
+            let index = exact.or_else(|| {
+                x.media.iter().position(|m| m.track_count.or(m.tracks.as_ref().map(|t| t.len() as u32)) == Some(track_count as u32))
+            })?;
+            let disc_total = x.media.len() as u32;
+            let label = x.label_info.as_ref().and_then(|l| l.first());
+            let hit = Hit {
+                mbid: x.id.clone(),
+                title: format!("{} – {}", credit(&x.artist_credit), x.title),
+                details: dotted(&[
+                    year(&x.date).map(|y| y.to_string()),
+                    x.country.clone(),
+                    x.media.get(index).and_then(|m| m.format.clone()),
+                ]),
+                label: dotted(&[
+                    label.and_then(|l| l.label.as_ref()).map(|l| l.name.clone()),
+                    label.and_then(|l| l.catalog_number.clone()),
+                ]),
+                thumb: if x.cover_art_archive.as_ref().is_some_and(|c| c.front) {
+                    format!("{CAA}/{}/front-250", x.id)
+                } else {
+                    String::new()
+                },
+                track_count: x.media.get(index).and_then(|m| m.track_count).unwrap_or(0),
+            };
+            Some(DiscMatch { release: convert(x, false).release, disc: index as u32 + 1, disc_total, exact: exact.is_some(), hit })
+        })
+        .collect();
+    // les fiches qui portent l'identifiant du disque d'abord
+    out.sort_by_key(|m| !m.exact);
+    Ok(out)
 }

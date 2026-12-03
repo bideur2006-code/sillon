@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://sillon.bideur.fr">
-    <img src="site/apercu.png" alt="Sillon : découpe tes vinyles en pistes et range les tags de ta musique. Linux, Windows, libre (MIT)." width="100%">
+    <img src="site/apercu.png" alt="Sillon : découpe tes vinyles en pistes, copie tes CD et range les tags de ta musique. Linux, Windows, libre (MIT)." width="100%">
   </a>
 </p>
 
@@ -25,6 +25,7 @@
 <p align="center">
   Tu enregistres un vinyle en un seul long fichier ? Sillon le <b>découpe en pistes nommées</b>,<br>
   ajoute la pochette et range le tout dans <code>Artiste/Album/01 - Titre.mp3</code>.<br>
+  Il <b>copie tes CD</b> en MP3 ou FLAC, reconnus sur MusicBrainz.<br>
   Et il remet les <b>bonnes métadonnées</b> dans le reste de ta musique.
 </p>
 
@@ -73,6 +74,19 @@ Dans les [**Releases**](https://github.com/bideur2006-code/sillon/releases/lates
 3. Les coupes sont placées automatiquement (voir [comment](#comment-les-coupes-sont-placées)).
 4. Corrige au besoin avec la loupe : <kbd>←</kbd> <kbd>→</kbd> 0,1 s, <kbd>Maj</kbd>+<kbd>←</kbd> <kbd>→</kbd> 1 s, <kbd>Espace</kbd> pour écouter, <kbd>Entrée</kbd> pour valider.
 5. Enregistre dans ton dossier de musique (`Artiste/Album/01 - Titre.mp3` + `cover.jpg`) ou en zip. Le MP3 est découpé **sans réencodage**.
+
+### Copier un CD
+
+1. Mets un CD audio dans le lecteur (interne ou USB), choisis-le et clique sur **« Lire le CD »**.
+2. Sillon calcule l'**identifiant du disque** et le cherche sur **MusicBrainz** : l'édition exacte est prise directement. Sinon, choisis parmi les éditions proposées, cherche l'album par son nom ou remplis à la main. Un lien permet d'**ajouter le CD à MusicBrainz** s'il n'y est pas encore.
+3. Vérifie les titres, l'artiste, l'année, la pochette, et décoche les pistes à ne pas copier.
+4. Choisis le format : **MP3 320 kb/s**, **MP3 VBR V0** ou **FLAC** (sans perte).
+5. **« Copier le CD »** : chaque piste est lue puis encodée pendant que le lecteur lit la suivante, et rangée dans ton dossier de musique (`Artiste/Album/01 - Titre.mp3` + `cover.jpg`, `2-01 - …` pour un album en plusieurs disques), avec tous les tags (ISRC et identifiant MusicBrainz compris).
+
+Une lecture ratée (rayure) est retentée, puis secteur par secteur ; un secteur vraiment illisible devient un très court silence et la piste est signalée. Les MP3 contiennent l'en-tête LAME : la lecture enchaîne les pistes **sans blanc**.
+
+> [!NOTE]
+> **Limites :** pas de correction du décalage propre à chaque lecteur ni de vérification AccurateRip (la copie est fidèle à ce que renvoie le lecteur) ; le silence caché avant la piste 1 n'est pas copié. Sous **Windows**, la copie de CD n'a **jamais été essayée** sur un vrai lecteur.
 
 ### Taguer des fichiers
 
@@ -126,6 +140,7 @@ Plusieurs indices se recoupent : les silences seuls ne suffisent pas sur un disq
 ```bash
 sillon face-a.mp3                 # découpe
 sillon --tags ~/Musique/Album     # mode Tags sur un dossier
+sillon --cd                       # copie de CD
 ```
 
 ## Recherche des albums
@@ -135,7 +150,7 @@ Aucun compte n'est nécessaire : la recherche passe par **MusicBrainz**, puis ch
 
 ## Vie privée
 
-**L'audio reste sur ton ordinateur.** Sillon envoie seulement les recherches d'albums et le téléchargement des pochettes aux services listés dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md). Les réglages (dossier de musique, langue) sont dans `~/.config/sillon/` (Linux) ou `%APPDATA%\sillon\` (Windows).
+**L'audio reste sur ton ordinateur.** Sillon envoie seulement les recherches d'albums (pour un CD : son identifiant et la durée de ses pistes) et le téléchargement des pochettes aux services listés dans [LICENCES-TIERCES.md](LICENCES-TIERCES.md). Les réglages (dossier de musique, langue) sont dans `~/.config/sillon/` (Linux) ou `%APPDATA%\sillon\` (Windows).
 
 ## Compiler
 
@@ -168,23 +183,26 @@ La version Linux exige une bibliothèque C au moins aussi récente que celle de 
 
 | Fichier | Rôle |
 |---|---|
-| `src/ui/` | interface (egui) : découpe, éditeur des coupes, tags, recherche, pochette |
+| `src/ui/` | interface (egui) : découpe, éditeur des coupes, copie de CD, tags, recherche, pochette |
 | `src/mp3.rs` | découpe MP3 sans perte |
 | `src/audio.rs` | décodage, rééchantillonnage, lecture |
 | `src/detect.rs` | détection des coupes |
 | `src/fingerprint.rs`, `reference.rs` | comparaison avec les extraits Apple Music |
 | `src/tags/` | mode Tags : écriture contrôlée, association, fichiers |
+| `src/cd/` | copie de CD : lecteurs Linux et Windows, identifiant MusicBrainz, lecture avec reprises, encodage MP3 (LAME) / FLAC |
 | `src/discogs.rs`, `musicbrainz.rs`, `cover.rs` | albums et pochettes |
 | `src/tracklist.rs`, `export.rs` | faces, disques, export |
 | `tests/` | tests |
 | `site/` | page web du projet ([sillon.bideur.fr](https://sillon.bideur.fr)) : fichiers statiques, à copier tels quels sur un serveur web |
+
+**Essais sans lecteur de CD :** `SILLON_CD_SIMULE=1 cargo run` ajoute un « lecteur simulé » (un vrai CD connu de MusicBrainz, des notes à la place de la musique). `SILLON_CD_SIMULE=auto,copie,lent` lit et copie tout seul ; `SILLON_CAPTURE=ecran.png` (avec `SILLON_CAPTURE_DELAI` en secondes) enregistre la fenêtre puis quitte.
 
 La version 1.x (Electron) reste consultable dans l'historique Git et dans la release [v1.4.0](https://github.com/bideur2006-code/sillon/releases/tag/v1.4.0).
 </details>
 
 ## In English
 
-**Sillon** splits a vinyl recording into named tracks (lossless MP3 cutting, automatic cut detection, cover art) and writes correct metadata into your audio files (MP3, FLAC, M4A, OGG, Opus, WAV). Native Rust app for Linux and Windows, MIT licence.
+**Sillon** splits a vinyl recording into named tracks (lossless MP3 cutting, automatic cut detection, cover art), rips audio CDs to MP3 or FLAC (MusicBrainz disc ID lookup, full tags, cover) and writes correct metadata into your audio files (MP3, FLAC, M4A, OGG, Opus, WAV). Native Rust app for Linux and Windows, MIT licence.
 *This project was entirely “vibe coded” with Claude Code. I am not a developer. No warranty.* More on [sillon.bideur.fr](https://sillon.bideur.fr).
 
 ## Licence

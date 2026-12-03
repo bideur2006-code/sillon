@@ -14,6 +14,12 @@ pub struct Settings {
     pub tags_folder: Option<PathBuf>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lang: Option<String>,
+    /// format choisi pour la copie de CD
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cd_format: Option<String>,
+    /// dernier lecteur de CD utilisé
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cd_drive: Option<String>,
 }
 
 fn path() -> Option<PathBuf> {
